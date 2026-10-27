@@ -4,7 +4,7 @@ Review a teammate's PR for correctness and this project's hard rules.
 
 ## Steps
 1. Get the PR: `gh pr view <n>` and `gh pr diff <n>`. Read the linked issue's
-   acceptance criteria. Check out the branch (`gh pr checkout <n>`),
+   acceptance criteria (chore PRs say "No linked issue"; that's allowed). Check out the branch (`gh pr checkout <n>`),
    `git fetch origin`, and run `python scripts/check_style.py`.
 2. Check, in this order:
    - **Hard rules** (`CLAUDE.md`): invented quotes/users/numbers; untagged
