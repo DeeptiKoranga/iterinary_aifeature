@@ -11,6 +11,9 @@
     },
     "alonbaron": {
       "source": { "source": "github", "repo": "alonbaron/claude-skills" }
+    },
+    "ponytail": {
+      "source": { "source": "github", "repo": "DietrichGebert/ponytail" }
     }
   },
   "enabledPlugins": {
@@ -21,6 +24,7 @@
     "pm-product-strategy@pm-skills": true,
     "pm-ai-shipping@pm-skills": true,
     "pm-toolkit@pm-skills": true,
-    "alon-skills@alonbaron": true
+    "alon-skills@alonbaron": true,
+    "ponytail@ponytail": true
   }
 }
