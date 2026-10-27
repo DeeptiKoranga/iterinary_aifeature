@@ -8,8 +8,8 @@ Ship finished work on one issue as a draft PR. Push only on an explicit yes.
 2. Run `python scripts/check_style.py` and the relevant skill checks
    (`docs-sync` if files/skills moved; tests if eval logic changed). Fix
    failures before going on.
-3. Commit in small logical commits. Imperative subject ≤ 72 chars. End each
-   message with the attribution line the session asks for, if any.
+3. Commit in small logical commits. Imperative subject ≤ 72 chars. No AI
+   attribution (no Claude co-author trailer, no "Generated with" line).
 4. **Second opinion.** Run `code-review` (low or medium) on the diff and
    `ponytail:ponytail-review`. Fix real findings; list the ones you skip and why.
 5. Draft the PR body from `.github/pull_request_template.md`:

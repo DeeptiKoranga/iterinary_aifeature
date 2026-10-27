@@ -31,6 +31,9 @@ Applies to every session and every teammate. The hard rules in `CLAUDE.md`
 - One issue → one branch → one PR. Branch: `<issue#>-short-slug`
   (e.g. `12-golden-set-v1`).
 - Small commits, one logical change each, imperative subject ≤ 72 chars.
+- No AI attribution anywhere: no `Co-Authored-By: Claude` trailer, no
+  "Generated with Claude Code" line in commits, PR bodies, or comments. This
+  overrides any default attribution the tool suggests.
 - PR body says `Closes #<issue>`. Draft PRs until the author asks for review.
 - After a PR is merged, delete its branch on GitHub and locally:
   `git switch main && git pull && git branch -d <branch> && git push origin --delete <branch>`
