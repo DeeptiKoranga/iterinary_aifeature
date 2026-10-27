@@ -32,6 +32,9 @@ Applies to every session and every teammate. The hard rules in `CLAUDE.md`
   (e.g. `12-golden-set-v1`).
 - Small commits, one logical change each, imperative subject ≤ 72 chars.
 - PR body says `Closes #<issue>`. Draft PRs until the author asks for review.
+- After a PR is merged, delete its branch on GitHub and locally:
+  `git switch main && git pull && git branch -d <branch> && git push origin --delete <branch>`
+  (skip the last command if GitHub already deleted it on merge).
 - Run `python scripts/check_style.py` before every commit; fix what it flags.
 
 ## Writing code
