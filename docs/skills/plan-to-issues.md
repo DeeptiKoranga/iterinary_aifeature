@@ -4,7 +4,8 @@ Turn an approved plan into GitHub epics, stories and tasks the team can assign.
 
 ## Inputs
 - An approved plan (usually `docs/superpowers/plans/*.md`) or the user's list.
-- Repo: `DeeptiKoranga/reels_aifeature` (check with `gh repo view`).
+- Repo: resolve with `gh repo view --json nameWithOwner -q .nameWithOwner`;
+  never hard-code it.
 
 ## Structure
 - **Epic** = one graded deliverable (PRD, Golden set, Eval framework,

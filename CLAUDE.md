@@ -174,11 +174,11 @@ Plugins are declared in `.claude/settings.json`; Claude Code prompts each
 teammate to install them. Which skill fires when lives only in
 `docs/skills/index.md` (imported above); project skills are in `docs/skills/`.
 
-If a skill isn't installed, do the step without it; don't block on it. Stage → folder:
-research `01` · JTBD/opportunities/assumptions `02` · PRD (`write-spec`, kept
-to one page) `03` · UX (`user-journey`) `04` · evals `05` · interview script
-and summaries (`interview-script`, `summarize-interview`) `06` · prototype
-(`brainstorming` → `writing-plans`) `07`.
+If a skill isn't installed, do the step without it; don't block on it. Stage →
+folder: research `01` · JTBD/opportunities/assumptions `02` · PRD `03` · UX
+`04` · evals `05` · customer testing `06` · prototype `07`. Skill names per
+stage are in the index only. Implementation work is checked by the `advisor`
+subagent (Opus, `.claude/agents/advisor.md`).
 
 ## Data handling
 
