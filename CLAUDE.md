@@ -9,6 +9,11 @@ This file is shared by a team of 4 through git and is self-contained. Don't
 rely on anyone's personal `~/.claude/CLAUDE.md`. Put personal notes in
 `CLAUDE.local.md` (gitignored).
 
+Workflow rules and the skill trigger table (read both every session):
+
+@docs/rules.md
+@docs/skills/index.md
+
 ## PM principles (apply to every artifact)
 
 - **Evidence vs. assumption.** Tag claims `[Evidence: source]` or
@@ -100,7 +105,11 @@ scoring, gate checks) gets tests.
 
 ## Folder map
 
+Each deliverable folder has a `README.md` with its format, rules and
+"Done when" list. Team decisions go in `docs/decisions.md`.
+
 ```
+docs/                  rules.md, decisions.md, log.md, skills/ (index + procedures), handoffs/
 00-brief/              Course brief PDF + notes on clarifications from class
 01-research/           Raw sources (anonymised): reviews, tickets, interview notes; synthesis
 02-discovery/          Problem candidates, build-vs-rules analysis, JTBD, opportunity tree, assumptions
@@ -162,17 +171,8 @@ prompt-injection exposure; PII and retention; the fallback when the model fails.
 ## Skill routing for this project
 
 Plugins are declared in `.claude/settings.json`; Claude Code prompts each
-teammate to install them. Use one primary skill per stage:
-
-| Stage | Skill |
-|---|---|
-| Research synthesis | `product-management:synthesize-research` |
-| JTBD / value prop | `pm-product-strategy:value-proposition` |
-| Opportunities | `pm-product-discovery:opportunity-solution-tree` |
-| Assumptions | `pm-product-discovery:identify-assumptions-new` → `:prioritize-assumptions` |
-| PRD | `product-management:write-spec` (kept to one page) |
-| Prototype plan | `superpowers:brainstorming` → `superpowers:writing-plans` |
-| Code review | `code-review`; `pm-ai-shipping:ship-check` before real users |
+teammate to install them. Which skill fires when lives only in
+`docs/skills/index.md` (imported above); project skills are in `docs/skills/`.
 
 If a skill isn't installed, do the step without it; don't block on it. Stage → folder:
 research `01` · JTBD/opportunities/assumptions `02` · PRD (`write-spec`, kept
