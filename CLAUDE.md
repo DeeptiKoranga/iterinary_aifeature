@@ -110,7 +110,7 @@ Each deliverable folder has a `README.md` with its format, rules and
 
 ```
 docs/                  rules.md, decisions.md, log.md, skills/ (index + procedures), handoffs/
-00-brief/              Course brief PDF + notes on clarifications from class
+00-brief/              Course brief PDF, lecture-slides/ (session decks), notes on clarifications from class
 01-research/           Raw sources (anonymised): reviews, tickets, interview notes; synthesis
 02-discovery/          Problem candidates, build-vs-rules analysis, JTBD, opportunity tree, assumptions
 03-prd/                The one-page AI PRD (+ drafts)
