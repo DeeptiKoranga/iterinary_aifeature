@@ -11,16 +11,16 @@ Several apps launched to turn Instagram / TikTok / YouTube Shorts links into
 recipes with AI. This means the pain is real enough to build for, **and** that
 plain extraction is no longer unique.
 - **Wecipe**: paste a TikTok/Reels/Shorts link; AI extracts ingredients,
-  quantities and steps, and translates. [Evidence: [App Store](https://apps.apple.com/app/id6760599090)]
+  quantities and steps, and translates. [Evidence: [Product Hunt](https://www.producthunt.com/p/wecipe-import-de-recettes/wecipe); App Store listing "Wecipe - Recipe Importer"]
 - **Pluck**: "AI watches the video or reads the page"; $7–12/month.
   [Evidence: [Product Hunt](https://www.producthunt.com/products/pluck-ai-video-recipe-saver)]
 - **ReelCook**: 5 free AI extractions/month + 1 meal suggestion/day.
-  [Evidence: [App Store](https://apps.apple.com/app/id6759049933)]
+  [Evidence: App Store listing "ReelCook", checked 2026-10-27]
 - **Recip**: "Save recipes from reels, links & photos. Actually cook them."
   [Evidence: [Product Hunt](https://www.producthunt.com/p/recip-recipe-keeper-and-meal-planner/recip-recipe-keeper-and-meal-planner)]
 - **TapCook** ("Make What You Scroll") warns that output "may be incomplete or
   inaccurate" because it is generated from third-party content, i.e. the
-  hallucination risk we flagged. [Evidence: [mwm.ai](https://mwm.ai/apps/tapcook-make-what-you-scroll/6769601354)]
+  hallucination risk we flagged. [Evidence: App Store listing "TapCook: Make What You Scroll", checked 2026-10-27]
 
 ## Saving vs cooking
 - Unverified: a blog cites a 2025 IFIC survey saying **only 12% of saved social
