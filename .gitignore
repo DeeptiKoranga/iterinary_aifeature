@@ -21,3 +21,7 @@ __pycache__/
 .ipynb_checkpoints/
 node_modules/
 .venv/
+
+# Brainstorming companion mockups
+.superpowers/
+
