@@ -11,7 +11,7 @@ Changes after freezing go in a new version with a decision-log row.
 | C1 Ingredients | % of recipe cards passing | ≥ 80% | all recipe rows | LLM, spot-checked |
 | C2 Steps | % of recipe cards passing | ≥ 75% | all recipe rows | LLM, spot-checked |
 | C3 X factor | % of recipe cards passing | ≥ 70% | all recipe rows | both |
-| Overall | mean weighted card score | ≥ 80% | all rows | — |
+| Overall | mean weighted card score (a hard-blocked card scores 0) | ≥ 80% | recipe rows only | — |
 | Hard blockers | count | **0** | all rows | assertions + human |
 
 Every criterion must clear its own floor; a high average can't hide a weak one.

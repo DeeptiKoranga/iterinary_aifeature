@@ -16,8 +16,9 @@ way to remember what each reel was.
   me save it, without rewatching reel after reel.
 
 Evidence: people want to cook something new and use reels as their source
-[Evidence: team user validation — **add who/when to `01-research/`**]. Paid
-apps exist to turn reels into recipes [Evidence: `01-research/secondary-research-saved-recipe-reels.md`].
+[Assumption: team user validation, source not yet recorded; **add who/when
+as anonymised IDs to `01-research/`** to make this Evidence]. Reel-to-recipe
+apps exist, at least one paid [Evidence: `01-research/secondary-research-saved-recipe-reels.md`].
 
 ## Build-vs-rules case
 

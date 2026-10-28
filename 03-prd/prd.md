@@ -9,8 +9,8 @@ validation**: build v0 and test it on the golden set and with 5 real users.
 Home cooks who save cooking reels struggle to decide what to cook because their
 saves can't be searched by mood, time or kitchen, so they rewatch reel after
 reel or repeat familiar dishes. Searching the dish elsewhere loses the
-creator's twist, the reason they saved it. [Evidence: team user validation, source TBD;
-6+ paid reel-to-recipe apps exist: `01-research/secondary-research-saved-recipe-reels.md`]
+creator's twist, the reason they saved it. [Assumption: team user validation, source not yet recorded;
+Evidence: 5 reel-to-recipe apps found, one priced at $7–12/month: `01-research/secondary-research-saved-recipe-reels.md`]
 
 ## Users
 - **Segment:** people who save cooking reels and cook at home a few times a week.
@@ -34,7 +34,7 @@ broken trust → health/religious harm). Detail: `02-discovery/problem-statement
   code applies hard filters → Gemini ranks the remaining cards → top 3 with
   "why it fits" → recipe view, Instamart cart (mock), "cooked it".
 - **Model:** Gemini Flash. Reads video + audio together; ~100 tokens/s of video
-  + 32/s of audio, 1 frame/s ([docs](https://ai.google.dev/gemini-api/docs/video-understanding)).
+  at default (low) resolution + 32/s of audio, 1 frame/s ([docs](https://ai.google.dev/gemini-api/docs/video-understanding)).
   A 60 s reel ≈ 8k input tokens ≈ **≤ $0.01 per reel** at $0.30–0.75/M input
   ([pricing](https://ai.google.dev/gemini-api/docs/pricing)); 60 reels × 3 runs ≈ a few dollars.
   Ranking: one call per request over ≤100 short cards, a few seconds. Instagram

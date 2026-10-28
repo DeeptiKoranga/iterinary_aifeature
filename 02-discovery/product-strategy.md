@@ -9,7 +9,8 @@ Instamart cart for missing items, and steps linked to the reel.
 
 Evidence for the core hypothesis (people want to cook something new and use
 Instagram/TikTok reels as their source): team's user validation
-[Evidence: team validation, **record source and date in `01-research/`**];
+[Assumption: team validation, source not yet recorded; **record who/when in
+`01-research/`** to make this Evidence];
 market signal from reel-to-recipe apps
 [Evidence: `01-research/secondary-research-saved-recipe-reels.md`].
 

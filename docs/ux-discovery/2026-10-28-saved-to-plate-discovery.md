@@ -74,7 +74,7 @@ Session telemetry: time to pick, chips edited, cards opened, "Is this why you sa
 5. **The twist up front.** *Because* it's why they saved it. *Means* the X factor on every card. *Means NOT* a plain dish name.
 
 ## 7. Assumptions & risks
-- **Validated (team):** people want to cook something new and use reels for ideas.
+- **Team-validated, source not yet recorded:** people want to cook something new and use reels for ideas. Becomes Evidence once who/when is noted in `01-research/`.
 - **To validate:** participants can share 10–15 reels · Gemini reads Hinglish and silent reels well enough · users trust "not shown" labels · the X factor matches why they saved it.
 
 | Risk | Likelihood | Impact | Mitigation |

@@ -61,6 +61,8 @@ Checked by **assertions in code** against the golden label, then confirmed by a 
 as the judge, Gemini as the extractor), to avoid a model grading its own style.
 
 ## Spot-checking the judge
+- **Sample size:** 10 cards is thin (80% = 8 of 10). Re-check agreement once
+  the golden set reaches 20+ before relying on the judge.
 - **Run 1:** both humans rate **all 10 cards on all 3 criteria**. Compute
   judge–human agreement per criterion in `judge/spot-check.md`.
 - **Trust rule:** use the judge's verdict for a criterion only if agreement with
