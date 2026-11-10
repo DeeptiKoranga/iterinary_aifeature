@@ -1,6 +1,7 @@
 import { callStructured, callGrounded, RoamlyAIError } from "./llm";
 import { SYSTEM, RESEARCH_SYSTEM } from "./prompts";
 import { buildResearchQueries, RESEARCH_THEMES } from "./tasks";
+import { sanitiseTripDates } from "./validate";
 import {
   TripRequirementsSchema,
   PreferenceSchema,
@@ -26,7 +27,7 @@ export async function extractTripRequirements(
   description: string,
   tripId: string | null,
 ) {
-  return callStructured({
+  const extracted = await callStructured({
     task: "extract_trip",
     tripId,
     schema: TripRequirementsSchema,
@@ -39,6 +40,9 @@ List what you would need to ask them in clarification_required.
 
 ${asData("organiser_description", description)}`,
   });
+
+  // Rules check the model's answer; see sanitiseTripDates for what it caught.
+  return sanitiseTripDates(extracted);
 }
 
 /** Step 2 -- Preference Understanding. */

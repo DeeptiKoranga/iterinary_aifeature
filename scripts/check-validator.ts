@@ -3,7 +3,7 @@
  * clock arithmetic, travel feasibility, cost totals, budget and hard
  * constraints. Run: npx tsx scripts/check-validator.ts
  */
-import { validateItinerary, type PlaceRecord } from "../src/lib/validate";
+import { validateItinerary, sanitiseTripDates, type PlaceRecord } from "../src/lib/validate";
 import { estimateTravelMinutes } from "../src/lib/geo";
 import type { ItineraryDraft, Preference } from "../src/lib/schemas";
 
@@ -140,6 +140,29 @@ const dupe: ItineraryDraft = { ...good, days: [
 r = validateItinerary(dupe, places, { budget_total: null, group_size: 4, preferences: members });
 check("the same place on two days is blocked",
   r.validation.issues.some(i => i.code === "duplicate_stop"), JSON.stringify(r.validation.issues));
+
+console.log("\ninvented trip dates (regression)");
+// Production, first live run: "4 days in march" with no date returned
+// start_date 2025-03-01 -- invented, and in the past.
+const TODAY = new Date("2026-11-10T00:00:00Z");
+type TripReq = { start_date: string | null; clarification_required: string[] };
+let td: TripReq = sanitiseTripDates<TripReq>(
+  { start_date: "2025-03-01", clarification_required: [] }, TODAY);
+check("a start date in the past is dropped", td.start_date === null, String(td.start_date));
+check("and becomes a clarification instead",
+  td.clarification_required.includes("Trip start date"), JSON.stringify(td.clarification_required));
+
+td = sanitiseTripDates({ start_date: "2027-03-01", clarification_required: [] }, TODAY);
+check("a genuine future date is kept", td.start_date === "2027-03-01");
+
+td = sanitiseTripDates({ start_date: null, clarification_required: ["x"] }, TODAY);
+check("null is left alone", td.start_date === null && td.clarification_required.length === 1);
+
+td = sanitiseTripDates({ start_date: "not a date", clarification_required: [] }, TODAY);
+check("unparseable text is dropped too", td.start_date === null);
+
+td = sanitiseTripDates({ start_date: "2026-11-10", clarification_required: [] }, TODAY);
+check("today itself is allowed", td.start_date === "2026-11-10");
 
 console.log("\nhallucinated place");
 const ghost: ItineraryDraft = { ...good, days: [{ day: 1, theme: null, stops: [

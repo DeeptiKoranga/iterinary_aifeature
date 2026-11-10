@@ -75,6 +75,47 @@ export type ValidatedItinerary = {
 const DAY_END_LIMIT = toMinutes("22:00");
 
 /**
+ * Deterministic sanity check on extracted trip requirements.
+ *
+ * Found in production on the very first live run: given "4 days in march" with
+ * no date, the model returned start_date "2025-03-01" -- invented, and twenty
+ * months in the past -- while simultaneously listing "What is the exact start
+ * date in March?" as a clarification it still needed.
+ *
+ * A trip cannot start before today. The rule is cheap, certain, and belongs
+ * here rather than in a prompt, because asking a model to be honest about its
+ * own guessing is not a control.
+ */
+export function sanitiseTripDates<
+  T extends { start_date: string | null; clarification_required: string[] },
+>(req: T, today = new Date()): T {
+  if (!req.start_date) return req;
+
+  const parsed = new Date(`${req.start_date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return {
+      ...req,
+      start_date: null,
+      clarification_required: [...new Set([...req.clarification_required, "Trip start date"])],
+    };
+  }
+
+  const midnightToday = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+  );
+  if (parsed.getTime() < midnightToday.getTime()) {
+    return {
+      ...req,
+      start_date: null,
+      clarification_required: [
+        ...new Set([...req.clarification_required, "Trip start date"]),
+      ],
+    };
+  }
+  return req;
+}
+
+/**
  * The deterministic half of the system. Costs, clock arithmetic, travel
  * feasibility, budget and fairness are computed here in plain TypeScript --
  * never taken from the model's output. The spec's architecture principle:
