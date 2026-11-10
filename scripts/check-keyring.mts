@@ -41,5 +41,69 @@ let threw = false;
 try { new Keyring([], 1, now); } catch { threw = true; }
 ck("an empty keyring is rejected at construction", threw);
 
+
+
+// --- overGrid: how the provider walks (model x key) for a purpose ----------
+const { overGrid } = await import("../src/lib/providers/gemini");
+const { RoamlyAIError } = await import("../src/lib/providers/types");
+
+const rateLimit = () => {
+  throw new RoamlyAIError("rate_limited", "quota");
+};
+
+console.log("\noverGrid: exhaustion reporting (regression)");
+{
+  const kr = new Keyring(["a"], 60_000, now);
+  kr.markExhausted("a", "model");
+  let err: any;
+  try {
+    await overGrid(kr, ["m1", "m2"], "model", async () => "never");
+  } catch (e) { err = e; }
+  // Before the fix this threw classify(undefined) -> "upstream: undefined",
+  // which hid a spent quota behind a meaningless error and stopped retries.
+  ck("exhausted-before-start is reported as rate_limited", err?.kind === "rate_limited", String(err?.kind));
+  ck("and the message names the cause",
+     /rate limited for model/i.test(String(err?.message)), String(err?.message));
+  ck("message is never the string 'undefined'", String(err?.message) !== "undefined");
+}
+
+console.log("\noverGrid: walks models then gives up");
+{
+  const kr = new Keyring(["a"], 60_000, now);
+  let calls = 0;
+  let err: any;
+  try {
+    await overGrid(kr, ["m1", "m2", "m3"], "model", async () => { calls++; rateLimit(); });
+  } catch (e) { err = e; }
+  ck("a single key stops after its first rate limit", calls === 1, `calls=${calls}`);
+  ck("and surfaces rate_limited", err?.kind === "rate_limited", String(err?.kind));
+}
+
+console.log("\noverGrid: succeeds on a later key");
+{
+  const kr = new Keyring(["a", "b"], 60_000, now);
+  const out = await overGrid(kr, ["m1"], "model", async (_m, k) => {
+    if (k === "a") rateLimit();
+    return "ok-from-b";
+  });
+  ck("falls through to the second credential", out.result === "ok-from-b", String(out.result));
+  ck("and reports which key answered", out.keyLabel === "key2", out.keyLabel);
+}
+
+console.log("\noverGrid: a non-quota error fails fast");
+{
+  const kr = new Keyring(["a", "b"], 60_000, now);
+  let calls = 0;
+  let err: any;
+  try {
+    await overGrid(kr, ["m1"], "model", async () => {
+      calls++;
+      throw new RoamlyAIError("model_refused", "declined");
+    });
+  } catch (e) { err = e; }
+  ck("it does not burn other credentials", calls === 1, `calls=${calls}`);
+  ck("and preserves the original kind", err?.kind === "model_refused", String(err?.kind));
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

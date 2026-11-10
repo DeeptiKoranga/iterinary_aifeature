@@ -48,16 +48,18 @@ function classify(err: unknown): RoamlyAIError {
  * model AND per account, so a spent combination is recorded on the keyring and
  * the next one is tried. Anything that is not a quota problem fails fast.
  */
-async function overGrid<T>(
+export async function overGrid<T>(
   keyring: Keyring,
   chain: string[],
   purpose: Purpose,
   fn: (model: string, apiKey: string) => Promise<T>,
 ): Promise<{ result: T; model: string; keyLabel: string }> {
   let last: unknown;
+  let attempted = false;
   for (const model of chain) {
     const keys = keyring.available(purpose);
     if (keys.length === 0) break;
+    attempted = true;
     for (const { key, label } of keys) {
       try {
         const result = await fn(model, key);
@@ -71,6 +73,16 @@ async function overGrid<T>(
         keyring.markExhausted(key, purpose);
       }
     }
+  }
+  // Nothing was even tried: every credential is already on cooldown for this
+  // purpose. Say so, rather than throwing classify(undefined) -- which produced
+  // the useless "upstream: undefined" that masked a quota problem as a bug.
+  if (!attempted) {
+    throw new RoamlyAIError(
+      "rate_limited",
+      `Every available credential is rate limited for ${purpose}. Add another ` +
+        `key via GEMINI_API_KEYS, or wait for the quota to reset.`,
+    );
   }
   throw last instanceof RoamlyAIError ? last : classify(last);
 }
@@ -205,7 +217,13 @@ export function geminiProvider(model = DEFAULT_GEMINI_MODEL): Provider {
         // separate from the model's. When it is gone we do NOT fail the trip --
         // we fall back to the model's own knowledge and tell the caller it is
         // ungrounded, so every resulting activity is marked unverified.
-        if (e.kind !== "rate_limited") throw e;
+        //
+        // This degrades on ANY grounding failure, not only a rate limit.
+        // Grounding is an enhancement: losing it should cost verification, not
+        // the whole research step. Gating this on rate_limited alone meant a
+        // retry -- by which point the quota was already marked spent -- threw a
+        // different error class and skipped the fallback entirely.
+        if (e.kind === "no_credentials" || e.kind === "model_refused") throw e;
 
         const { result: res, model: used2 } = await overGrid(keyring, chainFor(opts.tier), "model", (m, k) =>
           clientFor(k).models.generateContent({
