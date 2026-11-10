@@ -14,10 +14,29 @@ const hasPostgres = Boolean(
   process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL,
 );
 
+/**
+ * Serverless platforms have a read-only filesystem, so the SQLite fallback
+ * cannot work there. Detect it up front and say what is actually missing: a
+ * forgotten DATABASE_URL otherwise surfaces as `ENOENT: mkdir '/var/task/data'`,
+ * which tells nobody anything.
+ */
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY,
+);
+
 let _store: Store | null = null;
 
 export function store(): Store {
-  if (!_store) _store = hasPostgres ? postgresStore() : sqliteStore();
+  if (_store) return _store;
+  if (!hasPostgres && isServerless) {
+    throw new Error(
+      "DATABASE_URL is not set. This deployment has a read-only filesystem, so " +
+        "the local SQLite fallback cannot be used. Set DATABASE_URL to a Postgres " +
+        "connection string in your project's environment variables (Supabase: use " +
+        "the transaction pooler on port 6543), then redeploy.",
+    );
+  }
+  _store = hasPostgres ? postgresStore() : sqliteStore();
   return _store;
 }
 
