@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { db, uid, now } from "@/lib/db";
+import { store, uid, now } from "@/lib/store";
 import { getTrip, getPreferences, getPlaces, getLatestVersion } from "@/lib/repo";
 import { reviseItinerary } from "@/lib/pipeline";
 import { validateItinerary, type PlaceRecord } from "@/lib/validate";
 import { fail, bad, missing } from "@/lib/http";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 /**
  * Propose a revision. This NEVER mutates the itinerary -- it stores a pending
@@ -15,19 +15,19 @@ export const maxDuration = 300;
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    const trip = getTrip(id);
+    const trip = await getTrip(id);
     if (!trip) return missing();
 
     const body = await req.json();
     const instruction = String(body.instruction ?? "").trim();
     if (!instruction) return bad("Say what you want changed.");
 
-    const latest = getLatestVersion(id);
+    const latest = await getLatestVersion(id);
     if (!latest) return bad("Generate an itinerary first.");
 
     const { draft } = JSON.parse(latest.itinerary_json);
-    const pool = getPlaces(id);
-    const prefs = getPreferences(id);
+    const pool = await getPlaces(id);
+    const prefs = await getPreferences(id);
     const members = prefs.map((p) => ({ id: p.member_id, name: p.member_name, pref: p.pref }));
 
     const revision = await reviseItinerary(
@@ -43,18 +43,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     });
 
     const crId = uid("chg");
-    db()
-      .prepare(
-        `INSERT INTO change_requests (id, trip_id, from_version, instruction, proposed_json, validation_json, diff_json, status, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?)`,
-      )
-      .run(
+    await store().query(
+      `INSERT INTO change_requests
+         (id, trip_id, from_version, instruction, proposed_json, validation_json, diff_json, status, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [
         crId, id, latest.version, instruction,
         JSON.stringify({ draft: revision.itinerary, validated: itinerary }),
         JSON.stringify(validation),
-        JSON.stringify({ understood_as: revision.understood_as, changes: revision.changes, cannot_satisfy: revision.cannot_satisfy }),
+        JSON.stringify({
+          understood_as: revision.understood_as,
+          changes: revision.changes,
+          cannot_satisfy: revision.cannot_satisfy,
+        }),
         "pending", now(),
-      );
+      ],
+    );
 
     return NextResponse.json({
       change_request_id: crId,

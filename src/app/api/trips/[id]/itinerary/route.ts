@@ -5,12 +5,12 @@ import { validateItinerary, type PlaceRecord } from "@/lib/validate";
 import { fail, bad, missing } from "@/lib/http";
 import type { ItineraryDraft, Reconciliation } from "@/lib/schemas";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  if (!getTrip(id)) return missing();
-  const latest = getLatestVersion(id);
+  if (!(await getTrip(id))) return missing();
+  const latest = await getLatestVersion(id);
   if (!latest) return NextResponse.json({ itinerary: null });
   return NextResponse.json({
     version: latest.version,
@@ -23,14 +23,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    const trip = getTrip(id);
+    const trip = await getTrip(id);
     if (!trip) return missing();
 
-    const prefs = getPreferences(id);
+    const prefs = await getPreferences(id);
     if (prefs.length === 0) return bad("Add at least one member's preferences first.");
 
-    const shortlisted = getPlaces(id, true);
-    const pool = shortlisted.length > 0 ? shortlisted : getPlaces(id);
+    const shortlisted = await getPlaces(id, true);
+    const pool = shortlisted.length > 0 ? shortlisted : await getPlaces(id);
     if (pool.length === 0) return bad("Research activities before generating an itinerary.");
 
     const duration = trip.duration_days ?? 3;
@@ -108,7 +108,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
       }
     }
 
-    const row = saveVersion({
+    const row = await saveVersion({
       tripId: id,
       draft,
       validated: itinerary,

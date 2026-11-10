@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { store } from "@/lib/store";
 import {
   getTrip, getMembers, getPreferences, getPlaces, getSources,
   getLatestVersion, getVersions, aiRunStats,
@@ -9,17 +9,17 @@ import { fail, missing, bad } from "@/lib/http";
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    const trip = getTrip(id);
+    const trip = await getTrip(id);
     if (!trip) return missing();
 
-    const places = getPlaces(id);
-    const sources = getSources(places.map((p) => p.id));
-    const latest = getLatestVersion(id);
+    const places = await getPlaces(id);
+    const sources = await getSources(places.map((p) => p.id));
+    const latest = await getLatestVersion(id);
 
     return NextResponse.json({
       trip: { ...trip, clarifications: JSON.parse(trip.clarifications_json) },
-      members: getMembers(id),
-      preferences: getPreferences(id),
+      members: await getMembers(id),
+      preferences: await getPreferences(id),
       places: places.map((p) => ({
         ...p,
         unknown_fields: JSON.parse(p.unknown_fields_json),
@@ -36,8 +36,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
             created_at: latest.created_at,
           }
         : null,
-      version_count: getVersions(id).length,
-      usage: aiRunStats(id),
+      version_count: (await getVersions(id)).length,
+      usage: await aiRunStats(id),
     });
   } catch (err) {
     return fail(err);
@@ -47,7 +47,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await ctx.params;
-    if (!getTrip(id)) return missing();
+    if (!(await getTrip(id))) return missing();
     const body = await req.json();
     const fields = ["duration_days", "group_size", "budget_total", "travel_pace", "start_date"] as const;
     const sets: string[] = [];
@@ -56,8 +56,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       if (f in body) { sets.push(`${f} = ?`); vals.push(body[f]); }
     }
     if (!sets.length) return bad("Nothing to update.");
-    db().prepare(`UPDATE trips SET ${sets.join(", ")} WHERE id = ?`).run(...vals, id);
-    return NextResponse.json({ ok: true, trip: getTrip(id) });
+    await store().query(`UPDATE trips SET ${sets.join(", ")} WHERE id = ?`, [...vals, id]);
+    return NextResponse.json({ ok: true, trip: await getTrip(id) });
   } catch (err) {
     return fail(err);
   }

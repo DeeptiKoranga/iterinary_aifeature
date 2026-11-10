@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { TASKS, type TaskName } from "./tasks";
-import { db, uid, now } from "./db";
+import { store, uid, now } from "./store";
 import { RoamlyAIError, type Provider } from "./providers/types";
 import { geminiProvider, DEFAULT_GEMINI_MODEL } from "./providers/gemini";
 import { anthropicProvider, DEFAULT_ANTHROPIC_MODEL } from "./providers/anthropic";
@@ -63,20 +63,26 @@ function logRun(args: {
   ok: boolean;
   error?: string;
 }) {
-  try {
-    db()
-      .prepare(
-        `INSERT INTO ai_runs (id, trip_id, step, model, input_tokens, output_tokens, latency_ms, ok, error, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      )
-      .run(
-        uid("run"), args.tripId, args.step, `${PROVIDER_NAME}:${args.model ?? MODEL}`,
-        args.inputTokens ?? null, args.outputTokens ?? null, args.latencyMs,
-        args.ok ? 1 : 0, args.error ?? null, now(),
-      );
-  } catch {
-    // Telemetry must never break the request path.
-  }
+  // Telemetry must never break or delay the request path: fire and forget.
+  void store()
+    .query(
+      `INSERT INTO ai_runs
+         (id, trip_id, step, model, input_tokens, output_tokens, latency_ms, ok, error, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      [
+        uid("run"),
+        args.tripId,
+        args.step,
+        `${PROVIDER_NAME}:${args.model ?? MODEL}`,
+        args.inputTokens ?? null,
+        args.outputTokens ?? null,
+        args.latencyMs,
+        args.ok ? 1 : 0,
+        args.error ?? null,
+        now(),
+      ],
+    )
+    .catch(() => {});
 }
 
 export async function callStructured<S extends z.ZodType>(opts: {
