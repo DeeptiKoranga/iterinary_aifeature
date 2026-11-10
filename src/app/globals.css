@@ -61,6 +61,19 @@ html, body {
   .chip-ok   { color: var(--color-ok);   border-color: #c8e2d4; background: #f0f8f4; }
 }
 
+
+/* Motion (§19): subtle, and disabled under prefers-reduced-motion below. */
+@keyframes fade  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes sheet { from { transform: translateY(14px); opacity: .6 } to { transform: translateY(0); opacity: 1 } }
+@keyframes slide { from { transform: translateX(18px); opacity: .6 } to { transform: translateX(0); opacity: 1 } }
+
+/* A stop highlighted from the map, and vice versa (§14). */
+.stop-active {
+  background: #f1f6f4;
+  box-shadow: inset 2px 0 0 var(--color-teal);
+  border-radius: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
