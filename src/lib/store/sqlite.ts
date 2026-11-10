@@ -42,9 +42,21 @@ function isSelect(sql: string): boolean {
 export function sqliteStore(): Store {
   // Loaded lazily and through createRequire so the native module is never
   // required on a deployment that uses Postgres -- it is an optional
-  // dependency and may not be installed there at all.
+  // dependency and may legitimately be absent there.
   const require_ = createRequire(import.meta.url);
-  const Database = require_("better-sqlite3") as typeof import("better-sqlite3");
+  let Database: typeof import("better-sqlite3");
+  try {
+    Database = require_("better-sqlite3") as typeof import("better-sqlite3");
+  } catch {
+    // Reaching here means no DATABASE_URL was set AND the local driver is
+    // missing -- almost always a deployment with the env var forgotten. Say so
+    // plainly rather than surfacing a confusing native-module error.
+    throw new Error(
+      "No database is configured. Set DATABASE_URL to a Postgres connection " +
+        "string (Supabase: use the transaction pooler on port 6543). The local " +
+        "SQLite driver is optional and is not installed in this environment.",
+    );
+  }
 
   const file = sqliteDatabasePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
