@@ -1,0 +1,38 @@
+{
+  "name": "roamly",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "seed": "node --experimental-strip-types scripts/seed.ts",
+    "check": "tsx scripts/check-validator.ts",
+    "check:schema": "tsx scripts/check-schema.mts",
+    "smoke": "tsx scripts/smoke-gemini.mts",
+    "check:research": "tsx scripts/check-research.mts",
+    "check:all": "npm run check && npm run check:schema && npm run check:research && npm run check:keyring",
+    "check:keyring": "tsx scripts/check-keyring.mts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.7.0",
+    "@google/genai": "^3.0.0",
+    "better-sqlite3": "13.0.3",
+    "leaflet": "1.9.4",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-leaflet": "5.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/better-sqlite3": "7.6.11",
+    "@types/leaflet": "1.9.12",
+    "@types/node": "22.10.2",
+    "@types/react": "19.0.2",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.7.2"
+  }
+}
