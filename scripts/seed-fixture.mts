@@ -6,9 +6,28 @@
  *
  *   ROAMLY_DATA_DIR=./data npx tsx scripts/seed-fixture.mts
  */
-process.env.DATABASE_URL = "";
-process.env.POSTGRES_URL = "";
-process.env.SUPABASE_DB_URL = "";
+/**
+ * Targets local SQLite by default. Pass --remote to seed the Postgres database
+ * in DATABASE_URL instead, which is how the deployed site gets a trip to show
+ * without spending model quota.
+ */
+const REMOTE = process.argv.includes("--remote");
+
+if (REMOTE) {
+  const fs = await import("node:fs");
+  for (const line of fs.readFileSync(".env.local", "utf8").split("\n")) {
+    const m = line.match(/^([A-Z_]+)=(.*)$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+  if (!process.env.DATABASE_URL) {
+    console.error("--remote needs DATABASE_URL in .env.local");
+    process.exit(2);
+  }
+} else {
+  process.env.DATABASE_URL = "";
+  process.env.POSTGRES_URL = "";
+  process.env.SUPABASE_DB_URL = "";
+}
 
 const { store, uid, now } = await import("../src/lib/store");
 const { validateItinerary } = await import("../src/lib/validate");
@@ -159,7 +178,7 @@ await s.query(
    "Seeded fixture for interface work.", now()],
 );
 
-console.log(`seeded ${tripId}`);
+console.log(`seeded ${tripId} into ${REMOTE ? "Postgres (remote)" : "local SQLite"}`);
 console.log(`  validation : ${validation.validation_status}`);
 console.log(`  issues     : ${validation.issues.length}`);
 console.log(`  unpriced   : ${validation.unpriced_item_count}`);
