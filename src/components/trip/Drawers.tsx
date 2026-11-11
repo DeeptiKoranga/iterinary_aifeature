@@ -1,7 +1,7 @@
 "use client";
 
 import Drawer from "@/components/ui/Drawer";
-import type { Place, Stop, Validation } from "@/components/types";
+import type { Day, Place, Stop, Validation } from "@/components/types";
 
 const INR = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -138,7 +138,7 @@ export function CostBreakdownDrawer({
   open: boolean;
   onClose: () => void;
   validation: Validation;
-  days: { day: number; day_known_cost_min: number; day_known_cost_max: number }[];
+  days: Day[];
   groupSize: number | null;
 }) {
   const g = groupSize ?? 1;
@@ -152,20 +152,36 @@ export function CostBreakdownDrawer({
       subtitle="Activities only, for the whole group"
     >
       <div className="space-y-1">
-        {days.map((d) => (
-          <div key={d.day} className="flex items-baseline justify-between py-1.5 text-[13.5px]">
-            <span>Day {d.day}</span>
-            <span className="tabular-nums">
-              {d.day_known_cost_max === 0 ? (
-                <span className="italic text-[var(--color-muted)]">nothing priced</span>
-              ) : d.day_known_cost_min === d.day_known_cost_max ? (
-                INR(d.day_known_cost_max * g)
-              ) : (
-                `${INR(d.day_known_cost_min * g)}–${INR(d.day_known_cost_max * g)}`
-              )}
-            </span>
-          </div>
-        ))}
+        {days.map((d) => {
+          // "Free" and "unknown" are opposites, and the whole product rests on
+          // not confusing them. A day whose prices are all confirmed at zero
+          // costs nothing; a day with no confirmed prices tells us nothing.
+          const priced = d.stops.filter((s) => s.cost_known).length;
+          const unpriced = d.stops.length - priced;
+          return (
+            <div key={d.day} className="flex items-baseline justify-between gap-4 py-1.5 text-[13.5px]">
+              <span>
+                Day {d.day}
+                {priced > 0 && unpriced > 0 && (
+                  <span className="ml-1.5 text-[12px] text-[var(--color-muted)]">
+                    {unpriced} without a price
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {priced === 0 ? (
+                  <span className="italic text-[var(--color-muted)]">no prices known</span>
+                ) : d.day_known_cost_max === 0 ? (
+                  <span title="Confirmed free, not unknown">free</span>
+                ) : d.day_known_cost_min === d.day_known_cost_max ? (
+                  INR(d.day_known_cost_max * g)
+                ) : (
+                  `${INR(d.day_known_cost_min * g)}–${INR(d.day_known_cost_max * g)}`
+                )}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-3 border-t border-[var(--color-line)] pt-3">
