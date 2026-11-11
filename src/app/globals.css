@@ -25,6 +25,35 @@ html, body {
 }
 
 @layer components {
+  /* The day's rail. Travel shows as a gap in the spine, so density is visible
+     rather than described. */
+  .rail { position: relative; padding-left: 74px; }
+  .rail::before {
+    content: ""; position: absolute; left: 62px; top: 6px; bottom: 6px;
+    width: 1px; background: var(--color-line);
+  }
+  .rail-stop { position: relative; padding: 10px 0 14px; }
+  .rail-stop::before {
+    content: ""; position: absolute; left: -16px; top: 17px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--color-teal-deep); box-shadow: 0 0 0 3px var(--color-bg);
+  }
+  /* Unverified stops sit on sand ground with a dotted edge -- uncertainty as
+     texture, not another badge. */
+  .rail-stop.is-unverified { background: var(--color-sand); border-radius: 10px;
+    padding-left: 12px; margin-left: -12px; box-shadow: inset 2px 0 0 var(--color-sand-edge); }
+  .rail-stop.is-unverified::before { background: var(--color-sand-edge); }
+  .rail-time {
+    position: absolute; left: -74px; top: 12px; width: 52px; text-align: right;
+    font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--color-ink); letter-spacing: -.01em;
+  }
+  .rail-gap { position: relative; padding: 2px 0 2px 0; }
+  .rail-gap::before {
+    content: ""; position: absolute; left: -12px; top: 0; bottom: 0; width: 1px;
+    background: repeating-linear-gradient(to bottom,
+      var(--color-line) 0 3px, transparent 3px 7px);
+  }
   .card {
     background: var(--color-surface);
     border: 1px solid var(--color-line);
@@ -67,11 +96,14 @@ html, body {
 @keyframes sheet { from { transform: translateY(14px); opacity: .6 } to { transform: translateY(0); opacity: 1 } }
 @keyframes slide { from { transform: translateX(18px); opacity: .6 } to { transform: translateX(0); opacity: 1 } }
 
-/* A stop highlighted from the map, and vice versa (§14). */
+/* A stop highlighted from the map, and vice versa (§14).
+   Deliberately an outline rather than a background, so it layers over the
+   sand ground of an unverified stop instead of erasing it -- the uncertainty
+   cue must survive being hovered. */
 .stop-active {
-  background: #f1f6f4;
-  box-shadow: inset 2px 0 0 var(--color-teal);
-  border-radius: 8px;
+  border-radius: 10px;
+  outline: 1.5px solid var(--color-teal);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

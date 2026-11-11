@@ -5,6 +5,7 @@ import L from "leaflet";
 import { useEffect } from "react";
 
 export type MapStop = {
+  placeId: string;
   name: string;
   lat: number;
   lon: number;
@@ -12,16 +13,20 @@ export type MapStop = {
   day: number;
 };
 
-const DAY_COLORS = ["#176B63", "#A86919", "#247A56", "#7A3E8F", "#B33F3F", "#2C5CA8"];
+const TEAL = "#176B63";
+const MUTED = "#9AA4A0";
 
-function numberedIcon(n: number, color: string) {
+function pin(n: number, state: "normal" | "active") {
+  const bg = state === "active" ? "#0E4B45" : TEAL;
+  const size = state === "active" ? 32 : 26;
   return L.divIcon({
     className: "",
-    html: `<div style="background:${color};color:#fff;width:26px;height:26px;border-radius:50%;
-      display:flex;align-items:center;justify-content:center;font:600 12px Inter,sans-serif;
-      border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)">${n}</div>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    html: `<div style="background:${bg};color:#fff;width:${size}px;height:${size}px;
+      border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font:600 ${state === "active" ? 13 : 12}px Inter,sans-serif;border:2px solid #fff;
+      box-shadow:0 1px 5px rgba(0,0,0,.28);transition:all 140ms ease">${n}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
 }
 
@@ -29,63 +34,74 @@ function FitBounds({ stops }: { stops: MapStop[] }) {
   const map = useMap();
   useEffect(() => {
     if (stops.length === 0) return;
-    const bounds = L.latLngBounds(stops.map((s) => [s.lat, s.lon] as [number, number]));
-    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+    if (stops.length === 1) {
+      map.setView([stops[0].lat, stops[0].lon], 13);
+      return;
+    }
+    map.fitBounds(
+      L.latLngBounds(stops.map((s) => [s.lat, s.lon] as [number, number])),
+      { padding: [42, 42], maxZoom: 13 },
+    );
   }, [stops, map]);
   return null;
 }
 
-export default function TripMap({ stops }: { stops: MapStop[] }) {
+/**
+ * Screen 7. Only the selected day is drawn, as the spec requires -- showing
+ * every day at once was explicitly called out as too dense. Hovering a stop in
+ * the timeline enlarges its marker here, and clicking a marker selects that
+ * stop in the timeline.
+ *
+ * The dashed route is deliberate: these are straight lines between points, not
+ * road geometry, and the UI must not imply a verified navigable route.
+ */
+export default function TripMap({
+  stops,
+  activeStop,
+  onSelectStop,
+}: {
+  stops: MapStop[];
+  activeStop?: string | null;
+  onSelectStop?: (placeId: string) => void;
+}) {
   if (stops.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center rounded-[12px] border border-[var(--color-line)] bg-[#fbfbf9] p-6 text-center">
-        <p className="meta max-w-[220px]">
-          No stop in this plan has confirmed coordinates, so there is nothing to place on
-          the map yet.
+      <div className="flex h-full items-center justify-center rounded-[12px] border border-dashed border-[var(--color-line)] bg-[#fbfbf9] p-6">
+        <p className="meta max-w-[26ch] text-center leading-relaxed">
+          No stop on this day has confirmed coordinates, so there is nothing to place on a map.
         </p>
       </div>
     );
   }
 
-  const byDay = new Map<number, MapStop[]>();
-  for (const s of stops) {
-    if (!byDay.has(s.day)) byDay.set(s.day, []);
-    byDay.get(s.day)!.push(s);
-  }
-
   return (
-    <MapContainer center={[stops[0].lat, stops[0].lon]} zoom={11} scrollWheelZoom={false}>
+    <MapContainer center={[stops[0].lat, stops[0].lon]} zoom={12} scrollWheelZoom={false}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitBounds stops={stops} />
-      {[...byDay.entries()].map(([day, ds]) => {
-        const color = DAY_COLORS[(day - 1) % DAY_COLORS.length];
-        return (
-          <div key={day}>
-            <Polyline
-              positions={ds.map((s) => [s.lat, s.lon] as [number, number])}
-              pathOptions={{ color, weight: 3, opacity: 0.6, dashArray: "6 6" }}
-            />
-            {ds.map((s) => (
-              <Marker
-                key={`${day}-${s.order}-${s.name}`}
-                position={[s.lat, s.lon]}
-                icon={numberedIcon(s.order, color)}
-              >
-                <Popup>
-                  <strong>{s.name}</strong>
-                  <br />
-                  <span style={{ color: "#68716E", fontSize: 12 }}>
-                    Day {day}, stop {s.order}
-                  </span>
-                </Popup>
-              </Marker>
-            ))}
-          </div>
-        );
-      })}
+
+      <Polyline
+        positions={stops.map((s) => [s.lat, s.lon] as [number, number])}
+        pathOptions={{ color: MUTED, weight: 2, opacity: 0.8, dashArray: "5 7" }}
+      />
+
+      {stops.map((s) => (
+        <Marker
+          key={s.placeId}
+          position={[s.lat, s.lon]}
+          icon={pin(s.order, activeStop === s.placeId ? "active" : "normal")}
+          zIndexOffset={activeStop === s.placeId ? 1000 : 0}
+          eventHandlers={{ click: () => onSelectStop?.(s.placeId) }}
+        >
+          <Popup>
+            <strong style={{ fontSize: 13 }}>{s.name}</strong>
+            <br />
+            <span style={{ color: "#68716E", fontSize: 12 }}>Stop {s.order}</span>
+          </Popup>
+        </Marker>
+      ))}
     </MapContainer>
   );
 }
