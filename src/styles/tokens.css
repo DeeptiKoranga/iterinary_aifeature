@@ -1,0 +1,70 @@
+/* JOVI design tokens.
+   Palette, typeface and radii are prescribed by context.md §10 and are not
+   open to reinterpretation. The type scale and spacing rhythm below are
+   derived, and are the parts intended for design review at Milestone 1. */
+
+@theme {
+  /* ---- Colour (prescribed) ---------------------------------------- */
+  --color-ivory: #f7f5ef; /* page background */
+  --color-paper: #fffdfa; /* card / raised surface */
+  --color-ink: #183027; /* primary text */
+  --color-forest: #214b39; /* primary brand */
+  --color-accent: #376b52; /* green accent */
+  --color-sage: #dfe9df; /* soft fill */
+  --color-muted: #6e7d76; /* supporting text */
+  --color-line: #dfe5df; /* borders */
+
+  /* Warm orange-brown reserved for hard constraints. Chosen to sit with the
+     greens rather than compete with them. */
+  --color-warn: #a4603a;
+  --color-warn-soft: #f3e7dd;
+
+  /* Accessibility note: --color-muted on --color-ivory measures ~3.85:1.
+     That clears WCAG AA for large text but not for normal body text, so a
+     darkened variant exists for small supporting copy. See README. */
+  --color-muted-strong: #5c6b64; /* ~4.9:1 on ivory */
+
+  /* ---- Typeface (prescribed) -------------------------------------- */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* ---- Type scale (derived, ~1.25 ratio) -------------------------- */
+  --text-display: 2.75rem; /* 44px */
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-h1: 2rem; /* 32px */
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.022em;
+  --text-h2: 1.5rem; /* 24px */
+  --text-h2--line-height: 1.2;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h3: 1.1875rem; /* 19px */
+  --text-h3--line-height: 1.3;
+  --text-h3--letter-spacing: -0.01em;
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.55;
+  --text-small: 0.875rem; /* 14px */
+  --text-small--line-height: 1.5;
+  --text-micro: 0.8125rem; /* 13px */
+  --text-micro--line-height: 1.4;
+
+  /* ---- Spacing rhythm (derived, 4px base) ------------------------- */
+  --spacing-gutter: 1rem; /* 16px mobile side gutter */
+  --spacing-card: 1.75rem; /* 28px card interior */
+  --spacing-card-tight: 1.25rem; /* 20px */
+  --spacing-section: 3rem; /* 48px between sections */
+
+  /* ---- Shape (prescribed ranges) ---------------------------------- */
+  --radius-hero: 26px; /* large content cards: 22–28px */
+  --radius-card: 22px;
+  --radius-control: 12px; /* buttons & inputs: 10–14px */
+  --radius-control-sm: 10px;
+
+  /* ---- Elevation --------------------------------------------------- */
+  /* Deliberately green-tinted rather than neutral grey, so shadows belong
+     to the palette instead of sitting on top of it. */
+  --shadow-rest: 0 1px 2px rgba(24, 48, 39, 0.04), 0 4px 16px rgba(24, 48, 39, 0.05);
+  --shadow-lift: 0 2px 6px rgba(24, 48, 39, 0.07), 0 18px 40px rgba(24, 48, 39, 0.1);
+
+  /* ---- Motion ------------------------------------------------------ */
+  --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
