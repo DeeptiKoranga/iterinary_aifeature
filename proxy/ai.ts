@@ -45,6 +45,8 @@ async function viaMake(webhook: string, req: AiRequest): Promise<unknown> {
       systemInstruction: req.systemInstruction,
       input: req.input,
       schema: req.schema,
+      // Make can't stringify a mapped collection, so text fields need this copy.
+      schemaJson: JSON.stringify(req.schema),
     }),
   });
 
@@ -52,7 +54,21 @@ async function viaMake(webhook: string, req: AiRequest): Promise<unknown> {
 
   const body = (await res.json()) as { ok?: boolean; result?: unknown; reason?: string };
   if (body.ok === false) throw new Error(body.reason ?? "Make reported a failure");
-  return body.result ?? body;
+  return dropNullKeys(body.result ?? body);
+}
+
+/** Make's agent returns strict structured output, where every optional field
+ *  is present and set to null when absent. Our schemas express "absent" as a
+ *  missing key, so null keys are removed. Nothing invalid becomes valid: a
+ *  required field that is null is still missing and still fails. */
+export function dropNullKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropNullKeys);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, dropNullKeys(v)]),
+    );
+  }
+  return value;
 }
 
 async function direct(req: AiRequest): Promise<{ result: unknown; usage?: unknown; model?: string }> {
@@ -72,7 +88,9 @@ export async function handleAi(req: AiRequest): Promise<Response> {
 
   try {
     if (webhook) {
-      const result = await viaMake(webhook, req);
+      // One retry: the agent intermittently fails a run (~1 in 4 when tested).
+      // ponytail: single fixed retry, add backoff if Make starts rate-limiting.
+      const result = await viaMake(webhook, req).catch(() => viaMake(webhook, req));
       return json({ ok: true, via: "make", result, ms: Date.now() - started });
     }
 

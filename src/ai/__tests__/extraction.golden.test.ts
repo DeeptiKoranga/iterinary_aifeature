@@ -6,16 +6,19 @@ import { parseChat } from "../../whatsapp/parser";
 import { makePseudonymiser, encodeMessages } from "../pseudonymise";
 import { validateExtraction } from "../extraction";
 import {
+  EXTRACTION_PROMPT_VERSION,
   EXTRACTION_SYSTEM_PROMPT,
   buildExtractionInput,
 } from "../prompts/extraction.v1";
 import { EXTRACTION_JSON_SCHEMA, type ExtractionResult } from "../../types/extraction";
-import { callGemini, parseJsonLoosely } from "../../../proxy/_shared/gemini";
+import { handleAi } from "../../../proxy/ai";
 
 loadEnvFile();
 
-const HAS_KEY = Boolean(process.env["GEMINI_API_KEY"]);
-const RUNS = Number(process.env["GOLDEN_RUNS"] ?? 3);
+const HAS_KEY = Boolean(process.env["MAKE_EXTRACT_WEBHOOK_URL"] || process.env["GEMINI_API_KEY"]);
+const RUNS = Number(process.env["GOLDEN_RUNS"] ?? 0);
+/** Opt-in: each run is a live call that spends Make operations or quota. */
+const ENABLED = HAS_KEY && RUNS > 0;
 /** Pin a model so a comparison is meaningful. Without this the client walks
  *  its fallback chain and the result could come from any of them. */
 const MODEL = process.env["GOLDEN_MODEL"];
@@ -38,10 +41,10 @@ interface Run {
  * from the actual sample chat, so a failure means the extraction is wrong,
  * not that the test is strict.
  *
- * Skipped entirely without GEMINI_API_KEY. Set GOLDEN_RUNS to change the
- * repeat count.
+ * Runs only with GOLDEN_RUNS set (e.g. GOLDEN_RUNS=3) and either a Make
+ * webhook or GEMINI_API_KEY. Goes through proxy/ai.ts, the route the app uses.
  */
-describe.skipIf(!HAS_KEY)(`extraction golden set (${RUNS} runs)`, () => {
+describe.skipIf(!ENABLED)(`extraction golden set (${RUNS} runs)`, () => {
   const runs: Run[] = [];
 
   beforeAll(async () => {
@@ -58,16 +61,20 @@ describe.skipIf(!HAS_KEY)(`extraction golden set (${RUNS} runs)`, () => {
     };
 
     for (let i = 0; i < RUNS; i += 1) {
-      const { text, model } = await callGemini({
+      // The app's own route: Make when MAKE_EXTRACT_WEBHOOK_URL is set, else Gemini.
+      const res = await handleAi({
+        task: "extract",
+        promptVersion: EXTRACTION_PROMPT_VERSION,
         systemInstruction: EXTRACTION_SYSTEM_PROMPT,
         input: buildExtractionInput(payload),
         schema: EXTRACTION_JSON_SCHEMA,
-        timeoutMs: 90_000,
         ...(MODEL ? { model: MODEL } : {}),
       });
-      if (i === 0 && process.env["GOLDEN_REPORT"]) writeFileSync(process.env["GOLDEN_REPORT"] + ".model", String(model));
+      const body = (await res.json()) as { ok: boolean; via?: string; model?: string; result?: unknown; reason?: string };
+      if (!body.ok) throw new Error(`Run ${i + 1} failed: ${body.reason}`);
+      if (i === 0 && process.env["GOLDEN_REPORT"]) writeFileSync(process.env["GOLDEN_REPORT"] + ".model", String(body.model ?? body.via));
 
-      const validated = validateExtraction(parseJsonLoosely(text), pseudo.placeholders());
+      const validated = validateExtraction(body.result, pseudo.placeholders(), payload.messages);
       if (!validated.ok) throw new Error(`Run ${i + 1} failed validation: ${validated.reason}`);
 
       const byName = new Map(
@@ -163,8 +170,8 @@ describe.skipIf(!HAS_KEY)(`extraction golden set (${RUNS} runs)`, () => {
   });
 });
 
-describe.skipIf(HAS_KEY)("extraction golden set", () => {
-  it("is skipped until GEMINI_API_KEY is set", () => {
-    expect(HAS_KEY).toBe(false);
+describe.skipIf(ENABLED)("extraction golden set", () => {
+  it("is skipped until GOLDEN_RUNS and a key or webhook are set", () => {
+    expect(ENABLED).toBe(false);
   });
 });

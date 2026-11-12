@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { verifyRecommendations } from "../recommendation";
+import { describe, it, expect, vi } from "vitest";
+import { verifyRecommendations, recommendPlaces } from "../recommendation";
 import { RecommendationResult, RECOMMENDATION_JSON_SCHEMA } from "../../types/recommendation";
 import { makePseudonymiser } from "../pseudonymise";
 import type { Place } from "../../types/place";
@@ -237,5 +237,25 @@ describe("recommendation schema", () => {
       suggested: Array.from({ length: 40 }, (_, i) => ({ name: `Place ${i}`, why: "x" })),
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("recommendPlaces request", () => {
+  it("masks participant names in the group profile sent to the model", async () => {
+    let sent = "";
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      sent = init.body;
+      return new Response(JSON.stringify({ ok: false, reason: "stub" }));
+    });
+    await recommendPlaces({
+      destination: "Mussoorie",
+      centre: { lat: 30.45, lon: 78.07 },
+      candidates: [],
+      groupProfile: { hardConstraints: [{ participant: "Kiran", value: "Kiran works Friday" }] },
+      participants: ["Diksha", "Kiran"],
+    });
+    vi.unstubAllGlobals();
+    expect(sent).not.toContain("Kiran");
+    expect(sent).toContain("P2 works Friday");
   });
 });

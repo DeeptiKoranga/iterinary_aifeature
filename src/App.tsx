@@ -16,6 +16,7 @@ import { Working } from "./screens/Working";
 import { useTrip, currentTrips, activeTrip, currentUserName } from "./state";
 import { compactProfile } from "./state/groupProfile";
 import { extractPreferences } from "./ai/extraction";
+import { EXTRACTION_PROMPT_VERSION } from "./ai/prompts/extraction.v1";
 import { recommendPlaces } from "./ai/recommendation";
 import { discoverPlaces } from "./places/discover";
 import { buildPlan } from "./optimizer/build";
@@ -69,7 +70,7 @@ export default function App() {
     dispatch({
       type: "extraction/stored",
       tripId: trip.id,
-      promptVersion: "extraction.v2",
+      promptVersion: EXTRACTION_PROMPT_VERSION,
       result: outcome.result,
       ...(outcome.fromFallback ? { fromFallback: true } : {}),
     });

@@ -3,7 +3,7 @@ import {
   EXTRACTION_SYSTEM_PROMPT,
   buildExtractionInput,
 } from "./prompts/extraction.v1";
-import { EXTRACTION_JSON_SCHEMA, ExtractionResult } from "../types/extraction";
+import { EXTRACTION_JSON_SCHEMA, ExtractionResult, PreferenceItem, Conflict } from "../types/extraction";
 import { makePseudonymiser, encodeMessages } from "./pseudonymise";
 import { aiCacheKey } from "./cache";
 import { normaliseExtractionTimes, completeAvailability } from "./normaliseTimes";
@@ -100,7 +100,7 @@ export async function extractPreferences(opts: ExtractOptions): Promise<ExtractO
     return fallbackOr(chat, reason);
   }
 
-  const validated = validateExtraction(body.result, pseudo.placeholders());
+  const validated = validateExtraction(body.result, pseudo.placeholders(), payload.messages);
   if (!validated.ok) {
     record({ task: "extract", outcome: "invalid_response", promptVersion: EXTRACTION_PROMPT_VERSION, ms: Date.now() - started, reason: validated.reason });
     // A malformed response is as unusable as no response, so the same
@@ -144,9 +144,10 @@ function fallbackOr(chat: ParsedChat, reason: string): ExtractOutcome {
 export function validateExtraction(
   value: unknown,
   roster: string[],
+  messages?: { i: number; author: string; text: string }[],
 ): { ok: true; result: ExtractionResult } | { ok: false; reason: string } {
   const parsed = ExtractionResult.safeParse(
-    completeAvailability(normaliseExtractionTimes(value)),
+    dropInvalidEntries(completeAvailability(normaliseExtractionTimes(value))),
   );
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -162,7 +163,51 @@ export function validateExtraction(
     return { ok: false, reason: `Invented participants: ${invented.join(", ")}` };
   }
 
-  return { ok: true, result: parsed.data };
+  return { ok: true, result: messages ? checkEvidence(parsed.data, messages) : parsed.data };
+}
+
+/** One malformed preference or conflict (an invented category, say) is
+ *  dropped on its own instead of discarding the whole response. Every entry
+ *  kept still passes the full schema; the top-level shape stays strict. */
+function dropInvalidEntries(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const v = value as { profiles?: unknown; conflicts?: unknown };
+  const keep = (list: unknown, schema: { safeParse(x: unknown): { success: boolean } }) =>
+    Array.isArray(list) ? list.filter((x) => schema.safeParse(x).success) : list;
+  return {
+    ...v,
+    profiles: Array.isArray(v.profiles)
+      ? v.profiles.map((p) =>
+          p && typeof p === "object" ? { ...p, items: keep((p as { items?: unknown }).items, PreferenceItem) } : p,
+        )
+      : v.profiles,
+    conflicts: keep(v.conflicts, Conflict),
+  };
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Items must cite a message their own participant wrote. One citing someone
+ *  else's message is attributing that person's wish to the wrong member, so it
+ *  is dropped. A right-message paraphrase keeps the item but swaps in the real
+ *  text, so evidence shown to the group is always verbatim. */
+export function checkEvidence(
+  result: ExtractionResult,
+  messages: { i: number; author: string; text: string }[],
+): ExtractionResult {
+  const byIndex = new Map(messages.map((m) => [m.i, m]));
+  return {
+    ...result,
+    profiles: result.profiles.map((p) => ({
+      ...p,
+      items: p.items.flatMap((item) => {
+        const msg = byIndex.get(item.evidence.messageIndex);
+        if (!msg || msg.author !== p.participant) return [];
+        if (squash(msg.text).includes(squash(item.evidence.quote))) return [item];
+        return [{ ...item, evidence: { ...item.evidence, quote: msg.text.slice(0, 300) } }];
+      }),
+    })),
+  };
 }
 
 function restoreNames(

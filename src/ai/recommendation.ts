@@ -9,7 +9,7 @@ import {
   type VerifiedRecommendation,
   type VerifiedRecommendations,
 } from "../types/recommendation";
-import { makePseudonymiser, type Pseudonymiser } from "./pseudonymise";
+import { makePseudonymiser, encodeMessages, type Pseudonymiser } from "./pseudonymise";
 import { aiCacheKey } from "./cache";
 import { record } from "./telemetry";
 import { isUsablePlace, normalise } from "../places/normalize";
@@ -45,9 +45,15 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
   const started = Date.now();
   const pseudo = makePseudonymiser(opts.participants);
 
+  // Same name masking as extraction: the profile carries real names otherwise.
+  const [masked] = encodeMessages(
+    [{ author: "", text: JSON.stringify(opts.groupProfile) }],
+    pseudo,
+    opts.participants,
+  );
   const payload = {
     destination: opts.destination,
-    groupProfile: opts.groupProfile,
+    groupProfile: JSON.parse(masked!.text) as unknown,
     candidates: opts.candidates.map((p) => ({
       id: p.id,
       name: p.name,
