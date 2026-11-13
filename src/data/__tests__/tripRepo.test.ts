@@ -126,3 +126,75 @@ describe("tripRepo — a missing slice must not lose everything", () => {
     expect(Object.keys(loaded.trips)).toEqual(["a"]);
   });
 });
+
+describe("tripRepo — deleting really deletes", () => {
+  const chatRow = {
+    tripId: "a",
+    fileName: "a.txt",
+    importedAt: 1,
+    chat: { messages: [], participants: ["Aman"], format: "bracketed" as const, systemLineCount: 0 },
+  };
+  const extractionRow = {
+    tripId: "a",
+    createdAt: 1,
+    promptVersion: "extraction.v3",
+    result: { profiles: [], groupSignals: { statedMustDos: [] }, conflicts: [], mentionedPlaces: [] },
+    removed: [],
+    lockedBy: [],
+  };
+  const planRow = { tripId: "a", updatedAt: 1, votes: {}, mustDos: [], bookings: [] };
+
+  /** Extracted preferences hold people's work hours, dietary needs and
+   *  mobility limits. If a deleted trip left them in storage, "delete" would
+   *  quietly mean "hide". */
+  it("clears the derived rows, not just the trip", async () => {
+    await repo.save({
+      trips: { a: makeTrip("a") },
+      tripOrder: ["a"],
+      identity: "Aman",
+      chats: { a: chatRow },
+      extractions: { a: extractionRow },
+      plans: { a: planRow },
+    });
+
+    await repo.save({
+      trips: {},
+      tripOrder: [],
+      identity: "Aman",
+      chats: {},
+      extractions: {},
+      plans: {},
+    });
+
+    const loaded = await repo.load();
+    expect(loaded.trips).toEqual({});
+    expect(loaded.chats).toEqual({});
+    expect(loaded.extractions).toEqual({});
+    expect(loaded.plans).toEqual({});
+  });
+
+  it("leaves another trip's rows untouched", async () => {
+    await repo.save({
+      trips: { a: makeTrip("a"), b: makeTrip("b") },
+      tripOrder: ["a", "b"],
+      identity: "Aman",
+      chats: { a: chatRow, b: { ...chatRow, tripId: "b" } },
+      extractions: { a: extractionRow },
+      plans: { a: planRow },
+    });
+
+    await repo.save({
+      trips: { b: makeTrip("b") },
+      tripOrder: ["b"],
+      identity: "Aman",
+      chats: { b: { ...chatRow, tripId: "b" } },
+      extractions: {},
+      plans: {},
+    });
+
+    const loaded = await repo.load();
+    expect(Object.keys(loaded.trips)).toEqual(["b"]);
+    expect(Object.keys(loaded.chats)).toEqual(["b"]);
+    expect(loaded.extractions).toEqual({});
+  });
+});

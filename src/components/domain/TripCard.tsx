@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { Card, Pill, AvatarGroup } from "../primitives";
 import type { Trip, PastTrip, TripPhase } from "../../types/domain";
 
@@ -18,15 +19,32 @@ const LIVE_PHASES: ReadonlySet<TripPhase> = new Set(["brainstorm", "recommendati
 interface TripCardProps {
   trip: Trip;
   onOpen: (tripId: string) => void;
+  onDelete?: ((tripId: string) => void) | undefined;
 }
 
 /** The hero of the dashboard. Image-forward and large, because the
  *  destination is the most characteristic thing in a trip planner's world. */
-export function TripCard({ trip, onOpen }: TripCardProps) {
+export function TripCard({ trip, onOpen, onDelete }: TripCardProps) {
   const isLive = LIVE_PHASES.has(trip.phase);
 
   return (
-    <Card shape="hero" elevation="rest" className="group p-0">
+    <Card shape="hero" elevation="rest" className="group relative p-0">
+      {onDelete && (
+        /* Sits above the card button rather than inside it: a button inside a
+           button is invalid, and a stray click here must not open the trip. */
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(trip.id);
+          }}
+          aria-label={`Delete ${trip.name}`}
+          title="Delete this trip"
+          className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-[rgba(255,253,250,0.9)] text-muted-strong opacity-0 backdrop-blur-sm transition-[opacity,color,background-color] duration-[var(--motion-hover)] hover:bg-paper hover:text-warn focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <Trash2 strokeWidth={1.75} className="size-4" />
+        </button>
+      )}
+
       <button
         onClick={() => onOpen(trip.id)}
         className="block w-full cursor-pointer text-left transition-[box-shadow,transform] duration-300 ease-[var(--ease-calm)] group-hover:-translate-y-0.5"

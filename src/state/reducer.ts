@@ -157,6 +157,38 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
         now,
       );
 
+    case "trip/deleted": {
+      /** A trip and everything derived from it go together. Anything left
+       *  behind would be data the user believes they deleted. */
+      const { [action.tripId]: _trip, ...trips } = state.trips;
+      const { [action.tripId]: _chat, ...chats } = state.chats;
+      const { [action.tripId]: _extraction, ...extractions } = state.extractions;
+      const { [action.tripId]: _recs, ...recommendations } = state.recommendations;
+      const { [action.tripId]: _logistics, ...logistics } = state.logistics;
+      const { [action.tripId]: _bookings, ...bookings } = state.bookings;
+      const { [action.tripId]: _itinerary, ...itineraries } = state.itineraries;
+
+      const prefix = `${action.tripId}|`;
+      return {
+        ...state,
+        trips,
+        chats,
+        extractions,
+        recommendations,
+        logistics,
+        bookings,
+        itineraries,
+        tripOrder: state.tripOrder.filter((id) => id !== action.tripId),
+        votes: Object.fromEntries(
+          Object.entries(state.votes).filter(([key]) => !key.startsWith(prefix)),
+        ),
+        mustDos: state.mustDos.filter((key) => !key.startsWith(prefix)),
+        view: state.view.kind === "trip" && state.view.tripId === action.tripId
+          ? { kind: "dashboard" }
+          : state.view,
+      };
+    }
+
     case "chat/imported": {
       /** Importing the chat also advances the trip: the group has finished
        *  brainstorming, so the next step is reviewing preferences. */

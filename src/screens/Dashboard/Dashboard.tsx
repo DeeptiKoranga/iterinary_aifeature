@@ -6,6 +6,7 @@ import type { PastTrip, Trip } from "../../types/domain";
 
 interface DashboardProps {
   greetingName: string;
+  onDeleteTrip: (tripId: string) => void;
   trips: Trip[];
   pastTrips: PastTrip[];
   onOpenTrip: (tripId: string) => void;
@@ -14,6 +15,7 @@ interface DashboardProps {
 
 export function Dashboard({
   greetingName,
+  onDeleteTrip,
   trips,
   pastTrips,
   onOpenTrip,
@@ -41,7 +43,7 @@ export function Dashboard({
                   className="enter-rise"
                   style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
                 >
-                  <TripCard trip={trip} onOpen={onOpenTrip} />
+                  <TripCard trip={trip} onOpen={onOpenTrip} onDelete={onDeleteTrip} />
                 </div>
               ))
             ) : (

@@ -18,6 +18,17 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
 }
 
+/** Removes stored rows whose key is no longer in state. */
+async function prune(
+  table: { toCollection(): { primaryKeys(): Promise<string[]> }; bulkDelete(keys: string[]): Promise<void> },
+  live: Record<string, unknown>,
+): Promise<void> {
+  const keep = new Set(Object.keys(live));
+  const stored = await table.toCollection().primaryKeys();
+  const gone = stored.filter((key) => !keep.has(key));
+  if (gone.length > 0) await table.bulkDelete(gone);
+}
+
 export function makeTripRepo(database: JoviDatabase = db) {
   return {
     async load(): Promise<PersistedState> {
@@ -79,10 +90,15 @@ export function makeTripRepo(database: JoviDatabase = db) {
         const removed = storedIds.filter((id) => !liveIds.has(id));
         if (removed.length > 0) await database.trips.bulkDelete(removed);
 
-        const liveChatIds = new Set(Object.keys(state.chats ?? {}));
-        const storedChatIds = await database.chats.toCollection().primaryKeys();
-        const removedChats = storedChatIds.filter((id) => !liveChatIds.has(id));
-        if (removedChats.length > 0) await database.chats.bulkDelete(removedChats);
+        /** Every table is pruned, not just trips and chats.
+         *
+         *  Deleting a trip has to delete what was derived from it —
+         *  extracted preferences carry people's work hours, dietary needs and
+         *  mobility limits. Leaving those behind would mean "delete" quietly
+         *  meant "hide". */
+        await prune(database.chats, state.chats ?? {});
+        await prune(database.extractions, state.extractions ?? {});
+        await prune(database.plans, state.plans ?? {});
 
         await database.meta.bulkPut([
           { key: META_KEYS.identity, value: state.identity },

@@ -3,6 +3,7 @@ import { AppHeader } from "./components/layout";
 import { TelemetryPanel } from "./components/domain/TelemetryPanel";
 import { Dashboard } from "./screens/Dashboard";
 import { CreateTrip } from "./screens/CreateTrip";
+import { DeleteTripDialog } from "./screens/Dashboard/DeleteTripDialog";
 import { Invite, tripIdFromHash } from "./screens/Invite";
 import { Join } from "./screens/Join";
 import { Brainstorm } from "./screens/Brainstorm";
@@ -35,6 +36,7 @@ function todayPlus(days: number): string {
 export default function App() {
   const { state, dispatch } = useTrip();
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<string[]>([]);
   const [reoptimising, setReoptimising] = useState(false);
@@ -465,8 +467,23 @@ export default function App() {
           pastTrips={state.pastTrips}
           onOpenTrip={(id) => dispatch({ type: "view/trip", tripId: id })}
           onCreateTrip={() => setCreating(true)}
+          onDeleteTrip={(id) => setDeleting(id)}
         />
       )}
+
+      <DeleteTripDialog
+        trip={deleting ? (state.trips[deleting] ?? null) : null}
+        carries={{
+          chat: Boolean(deleting && state.chats[deleting]),
+          preferences: Boolean(deleting && state.extractions[deleting]),
+          itinerary: Boolean(deleting && state.itineraries[deleting]),
+        }}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) dispatch({ type: "trip/deleted", tripId: deleting });
+          setDeleting(null);
+        }}
+      />
 
       <TelemetryPanel />
 

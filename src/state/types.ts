@@ -62,6 +62,7 @@ export type Action =
   | { type: "trip/phaseSet"; tripId: string; phase: TripPhase }
   | { type: "trip/whatsappLinkSet"; tripId: string; link: string }
   | { type: "trip/participantAdded"; tripId: string; name: string }
+  | { type: "trip/deleted"; tripId: string }
   | { type: "chat/imported"; tripId: string; row: ChatRow }
   | { type: "chat/cleared"; tripId: string }
   | {
