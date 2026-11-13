@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { Search, Sparkles, Mountain, Compass, Coffee, SearchX } from "lucide-react";
-import { Button, ProgressRing, CardSkeleton, EmptyState } from "../../components/primitives";
+import { Button, ProgressRing, EmptyState } from "../../components/primitives";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
-import { RecommendationCard } from "./RecommendationCard";
+import { DestinationSlideshow } from "../../components/domain/DestinationSlideshow";
+import { RecommendationCard, UnlocatedCard } from "./RecommendationCard";
+import { PlaceCarousel } from "./PlaceCarousel";
+import "./recommendations.css";
+import { cleanRecommendations, unlocatedPlaceId } from "../../places/recommendations";
 import { voteOf, tallyFor } from "../../state/votes";
 import type { VerifiedRecommendations } from "../../types/recommendation";
 import type { PlaceCategory } from "../../types/place";
@@ -44,13 +48,19 @@ export function Recommendations({
   const [tab, setTab] = useState<CategoryTab>("all");
   const [query, setQuery] = useState("");
 
+  const pending = useMemo(() => cleanRecommendations(result).rejectedSuggestions, [result]);
+
   const counts = useMemo(() => {
-    const map = new Map<CategoryTab, number>([["all", result.recommendations.length]]);
+    const map = new Map<CategoryTab, number>([["all", result.recommendations.length + pending.length]]);
     for (const r of result.recommendations) {
       map.set(r.place.category, (map.get(r.place.category) ?? 0) + 1);
     }
+    for (const suggestion of pending) {
+      const category = suggestion.category ?? "place";
+      map.set(category, (map.get(category) ?? 0) + 1);
+    }
     return map;
-  }, [result.recommendations]);
+  }, [result.recommendations, pending]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,25 +70,27 @@ export function Recommendations({
       .sort((a, b) => b.matchPercent - a.matchPercent);
   }, [result.recommendations, tab, query]);
 
-  const total = result.recommendations.length;
-  const voted = result.recommendations.filter(
-    (r) => voteOf(votes, trip.id, r.place.id, currentUser) !== undefined,
-  ).length;
-  const shortlist = result.recommendations.filter(
-    (r) => tallyFor(votes, trip.id, r.place.id).in.length > 0,
+  const visiblePending = pending.filter((s) =>
+    (tab === "all" || s.category === tab) && (!query.trim() || s.name.toLowerCase().includes(query.trim().toLowerCase())),
   );
+
+  const ids = [...result.recommendations.map((r) => r.place.id), ...pending.map((s) => unlocatedPlaceId(s.name))];
+  const total = ids.length;
+  const voted = ids.filter((id) => voteOf(votes, trip.id, id, currentUser) !== undefined).length;
+  const shortlist = ids.filter((id) => tallyFor(votes, trip.id, id).in.length > 0);
 
   return (
     <>
-      <ScreenShell hasStickyBar>
+      <ScreenShell hasStickyBar={!loading}>
         <JourneyProgress current="choose" />
 
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-5">
+        <div className="recommendations-heading mt-10 flex flex-wrap items-end justify-between gap-5">
           <div>
-            <h1 className="text-h1 font-bold tracking-[-0.022em]">What shall we do?</h1>
+            <p className="recommendations-eyebrow">{trip.destination.name} · YOUR GROUP’S SHORTLIST</p>
+            <h1 className="recommendations-title">{loading ? "Finding your group\u2019s favourites" : <>Find your <em>“let’s go.”</em></>}</h1>
             <p className="mt-2 max-w-[48ch] text-body text-muted-strong">
-              Picked for your group around {trip.destination.name}. Say what you fancy — the plan
-              is built from what everyone votes for.
+              {loading ? `Matching your chat with places around ${trip.destination.name}.` : <>Picked for your group around {trip.destination.name}. Say what you fancy — the plan
+              is built from what everyone votes for.</>}
             </p>
           </div>
 
@@ -94,7 +106,7 @@ export function Recommendations({
           )}
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center gap-2">
+        {!loading && <div className="recommendations-filters mt-7 flex flex-wrap items-center gap-2">
           {TABS.map(({ id, label, Icon }) => {
             const count = counts.get(id) ?? 0;
             const active = id === tab;
@@ -134,15 +146,23 @@ export function Recommendations({
               className="h-11 w-full rounded-full border border-line bg-paper pl-9 pr-4 text-small text-ink placeholder:text-muted-strong transition-colors duration-[var(--motion-hover)] focus:border-accent"
             />
           </div>
-        </div>
+        </div>}
+
+        {!loading && pending.length > 0 && (
+          <p className="mt-4 max-w-[70ch] text-small text-muted-strong">
+            You can vote for every idea. Selected unverified places stay in your plan while their location is checked.
+          </p>
+        )}
 
         {loading ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <CardSkeleton key={i} delayMs={i * 90} />
-            ))}
-          </div>
-        ) : visible.length === 0 ? (
+          <>
+            <p role="status" className="mt-6 flex items-center gap-2 text-small text-muted-strong">
+              <span className="pulse-live text-accent" aria-hidden="true" />
+              Finding ideas for your group. Explore the destination while JOVI works.
+            </p>
+            <DestinationSlideshow trip={trip} />
+          </>
+        ) : visible.length === 0 && visiblePending.length === 0 ? (
           <div className="mt-6">
             <EmptyState
               icon={SearchX}
@@ -162,34 +182,40 @@ export function Recommendations({
             />
           </div>
         ) : (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((rec, i) => (
-              <RecommendationCard
-                key={rec.place.id}
-                rec={rec}
-                index={i}
-                vote={voteOf(votes, trip.id, rec.place.id, currentUser)}
-                tally={tallyFor(votes, trip.id, rec.place.id)}
-                groupSize={trip.participants.length}
-                mustDo={mustDos.includes(`${trip.id}|${rec.place.id}|${currentUser}`)}
-                onVote={(v) => onVote(rec.place.id, v)}
-                onToggleMustDo={() => onToggleMustDo(rec.place.id)}
-              />
-            ))}
-          </div>
-        )}
-
-        {!loading && result.rejectedSuggestions.length > 0 && (
-          <p className="mt-6 max-w-[62ch] text-small text-muted-strong">
-            {result.rejectedSuggestions.length}{" "}
-            {result.rejectedSuggestions.length === 1 ? "suggestion was" : "suggestions were"} left
-            out because they couldn&rsquo;t be found on the map:{" "}
-            {result.rejectedSuggestions.map((r) => r.name).join(", ")}.
-          </p>
+          <PlaceCarousel items={[
+            ...visible.map((rec, i) => ({
+              id: rec.place.id,
+              name: rec.place.name,
+              content: (
+                <RecommendationCard
+                  key={rec.place.id}
+                  rec={rec}
+                  index={i}
+                  vote={voteOf(votes, trip.id, rec.place.id, currentUser)}
+                  tally={tallyFor(votes, trip.id, rec.place.id)}
+                  groupSize={trip.participants.length}
+                  mustDo={mustDos.includes(`${trip.id}|${rec.place.id}|${currentUser}`)}
+                  onVote={(v) => onVote(rec.place.id, v)}
+                  onToggleMustDo={() => onToggleMustDo(rec.place.id)}
+                />
+              ),
+            })),
+            ...visiblePending.map((suggestion) => ({
+              id: unlocatedPlaceId(suggestion.name),
+              name: suggestion.name,
+              content: (
+                <UnlocatedCard key={unlocatedPlaceId(suggestion.name)} suggestion={suggestion} destination={trip.destination.name}
+                  vote={voteOf(votes, trip.id, unlocatedPlaceId(suggestion.name), currentUser)}
+                  tally={tallyFor(votes, trip.id, unlocatedPlaceId(suggestion.name))}
+                  groupSize={trip.participants.length}
+                  onVote={(vote) => onVote(unlocatedPlaceId(suggestion.name), vote)} />
+              ),
+            })),
+          ]} />
         )}
       </ScreenShell>
 
-      <StickyActionBar
+      {!loading && <StickyActionBar
         summary={
           <p className="text-small text-muted-strong">
             {shortlist.length} {shortlist.length === 1 ? "place" : "places"} the group is in for ·
@@ -200,7 +226,7 @@ export function Recommendations({
         <Button fullWidth disabled={shortlist.length === 0} onClick={onContinue}>
           {shortlist.length === 0 ? "Vote for something to continue" : "Add the trip details"}
         </Button>
-      </StickyActionBar>
+      </StickyActionBar>}
     </>
   );
 }

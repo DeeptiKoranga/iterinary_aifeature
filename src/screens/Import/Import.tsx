@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
-import { Upload, FileText, Check, AlertTriangle, Users, MessageSquare } from "lucide-react";
+import { Upload, FileText, Check, AlertTriangle, Users, MessageSquare, ArrowUpRight } from "lucide-react";
 import { Button, Card, Pill } from "../../components/primitives";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
 import { readChatFile } from "./readChatFile";
 import type { ParsedChat } from "../../whatsapp/parser";
 import type { Trip } from "../../types/domain";
+import { DestinationSlideshow } from "../../components/domain/DestinationSlideshow";
+import "./import.css";
 
 interface ImportProps {
   trip: Trip;
   existing?: { fileName: string; chat: ParsedChat } | undefined;
-  onImported: (fileName: string, chat: ParsedChat) => void;
+  onImported: (fileName: string, chat: ParsedChat, hostAs?: string) => void;
   onContinue: () => void;
 }
 
@@ -18,11 +20,15 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  /** A parsed file waiting for the host to say which chat name is theirs. */
+  const [pending, setPending] = useState<{ fileName: string; chat: ParsedChat } | null>(null);
+  const hostName = trip.participants.find((p) => p.role === "host")?.name ?? "";
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     setError(null);
+    setPending(null);
 
     const result = await readChatFile(file);
     setBusy(false);
@@ -31,7 +37,20 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
       setError(result.reason);
       return;
     }
+    // WhatsApp exports contact names, which rarely match what the host typed.
+    // Without asking, the host becomes a phantom member with no messages.
+    const inChat = result.chat.participants.some((n) => n.toLowerCase() === hostName.toLowerCase());
+    if (!inChat) {
+      setPending({ fileName: result.fileName, chat: result.chat });
+      return;
+    }
     onImported(result.fileName, result.chat);
+  }
+
+  function confirmHost(hostAs?: string) {
+    if (!pending) return;
+    onImported(pending.fileName, pending.chat, hostAs);
+    setPending(null);
   }
 
   /** Dragging fires on every child element, so the counter stops the zone
@@ -43,13 +62,36 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
       <ScreenShell hasStickyBar>
         <JourneyProgress current="gather" />
 
-        <h1 className="mt-10 text-h1 font-bold tracking-[-0.022em]">Bring the chat in</h1>
+        <div className="import-layout">
+        <div className="min-w-0">
+        <p className="label-eyebrow text-accent">From group chat to great trip</p>
+        <h1 className="mt-3 text-h1 font-bold tracking-[-0.04em]">Bring the <span className="font-[family-name:var(--font-editorial)] font-normal italic">chat in.</span></h1>
         <p className="mt-2 max-w-[56ch] text-body text-muted-strong">
           Export your {trip.name} group from WhatsApp and drop the file here. JOVI reads it to
           work out what everyone wants.
         </p>
 
-        {existing ? (
+        {pending ? (
+          <Card className="enter-rise mt-8 p-[var(--spacing-card)]">
+            <h2 className="text-h3 font-semibold">Which one is you?</h2>
+            <p className="mt-1 text-small text-muted-strong">
+              {pending.fileName} has no one called {hostName}. Pick your name as it appears in
+              the chat, so your messages count as yours.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {pending.chat.participants.map((name) => (
+                <li key={name}>
+                  <Button variant="secondary" onClick={() => confirmHost(name)}>
+                    {name}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button variant="ghost" className="mt-4" onClick={() => confirmHost()}>
+              I&rsquo;m not in this chat
+            </Button>
+          </Card>
+        ) : existing ? (
           <Card className="enter-rise mt-8 p-[var(--spacing-card)]">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -118,7 +160,7 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
               void handleFile(e.dataTransfer.files?.[0]);
             }}
             className={`mt-8 flex flex-col items-center rounded-[var(--radius-card)] border-2 border-dashed px-6 py-14 text-center transition-colors duration-[var(--motion-hover)] ${
-              dragging ? "border-accent bg-sage/40" : "border-line bg-paper"
+              dragging ? "border-accent bg-sage/40" : "border-accent/35 bg-paper"
             }`}
           >
             <span
@@ -154,6 +196,7 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
         <input
           ref={inputRef}
           type="file"
+          aria-label="Upload WhatsApp chat"
           accept=".txt,text/plain"
           className="sr-only"
           onChange={(e) => {
@@ -176,6 +219,21 @@ export function Import({ trip, existing, onImported, onContinue }: ImportProps) 
           The file is read in your browser and never uploaded. Only the messages are used, and
           only to work out preferences for this trip.
         </p>
+        </div>
+        <aside className="import-guide" aria-label="Getting your chat ready">
+          <div className="flex items-center justify-between gap-4">
+            <p className="label-eyebrow">A few messages. A shared adventure.</p>
+            <ArrowUpRight className="size-5 shrink-0" aria-hidden="true" />
+          </div>
+          <DestinationSlideshow trip={trip} />
+          <h2 className="mt-7 text-h3 font-semibold">Your WhatsApp export, in three taps</h2>
+          <ol className="import-steps mt-5">
+            <li><span>01</span><p>Open your travel group in WhatsApp.</p></li>
+            <li><span>02</span><p>Choose <strong>Export chat</strong> in the group options.</p></li>
+            <li><span>03</span><p>Select <strong>Without media</strong> and save the .txt file.</p></li>
+          </ol>
+        </aside>
+        </div>
       </ScreenShell>
 
       <StickyActionBar

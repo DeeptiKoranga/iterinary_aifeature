@@ -16,7 +16,7 @@ export function Tabs<T extends string>({ items, active, onChange, label }: TabsP
     <div
       role="tablist"
       aria-label={label}
-      className="inline-flex gap-1 rounded-[var(--radius-control)] border border-line bg-paper p-1"
+      className="inline-flex gap-1 rounded-full border border-line bg-paper p-1"
     >
       {items.map((item) => {
         const selected = item.id === active;
@@ -26,8 +26,8 @@ export function Tabs<T extends string>({ items, active, onChange, label }: TabsP
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(item.id)}
-            className={`rounded-[var(--radius-control-sm)] px-4 py-2 text-small font-medium transition-colors duration-200 ${
-              selected ? "bg-forest text-paper" : "text-muted-strong hover:text-ink"
+            className={`rounded-full px-4 py-2 text-small font-medium transition-colors duration-200 ${
+              selected ? "bg-lime text-ink" : "text-muted-strong hover:text-ink"
             }`}
           >
             {item.label}

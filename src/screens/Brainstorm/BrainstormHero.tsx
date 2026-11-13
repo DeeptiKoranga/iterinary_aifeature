@@ -1,4 +1,5 @@
 import { Compass } from "lucide-react";
+import { PlaceImage } from "../../components/primitives";
 import type { Participant } from "../../types/domain";
 
 /**
@@ -52,10 +53,13 @@ export function BrainstormHero({ people, imageUrl, destination }: BrainstormHero
   });
 
   return (
-    <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[var(--radius-hero)] sm:aspect-[21/9]">
-      <img
+    <div className="brainstorm-orbit relative aspect-[16/11] w-full overflow-hidden rounded-[var(--radius-hero)]">
+      <PlaceImage
         src={imageUrl}
         alt={destination}
+        category="place"
+        seed={destination}
+        eager
         className="absolute inset-0 size-full object-cover"
       />
       {/* Deep enough that avatars and text stay readable over any photo. */}

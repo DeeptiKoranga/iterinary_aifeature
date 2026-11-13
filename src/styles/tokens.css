@@ -1,18 +1,17 @@
-/* JOVI design tokens.
-   Palette, typeface and radii are prescribed by context.md §10 and are not
-   open to reinterpretation. The type scale and spacing rhythm below are
-   derived, and are the parts intended for design review at Milestone 1. */
+/* Approved travel direction: warm ivory, charcoal, fresh lime and editorial accents. */
 
 @theme {
-  /* ---- Colour (prescribed) ---------------------------------------- */
-  --color-ivory: #f7f5ef; /* page background */
-  --color-paper: #fffdfa; /* card / raised surface */
-  --color-ink: #183027; /* primary text */
-  --color-forest: #214b39; /* primary brand */
-  --color-accent: #376b52; /* green accent */
-  --color-sage: #dfe9df; /* soft fill */
-  --color-muted: #6e7d76; /* supporting text */
-  --color-line: #dfe5df; /* borders */
+  --color-lime: #d8ed67;
+  --font-editorial: "DM Serif Display", Georgia, serif;
+  /* ---- Colour (approved redesign) ---------------------------------------- */
+  --color-ivory: #f5f5ee; /* page background */
+  --color-paper: #fffef9; /* card / raised surface */
+  --color-ink: #1d2925; /* primary text */
+  --color-forest: #263c30; /* primary brand */
+  --color-accent: #527143; /* green accent */
+  --color-sage: #e8eddc; /* soft fill */
+  --color-muted: #6b766d; /* supporting text */
+  --color-line: #e0e4d9; /* borders */
 
   /* Warm orange-brown reserved for hard constraints. Chosen to sit with the
      greens rather than compete with them. */
@@ -22,19 +21,19 @@
   /* Accessibility note: --color-muted on --color-ivory measures ~3.85:1.
      That clears WCAG AA for large text but not for normal body text, so a
      darkened variant exists for small supporting copy. See README. */
-  --color-muted-strong: #5c6b64; /* ~4.9:1 on ivory */
+  --color-muted-strong: #59675d; /* ~4.9:1 on ivory */
 
-  /* ---- Typeface (prescribed) -------------------------------------- */
+  /* ---- Typeface (approved redesign) -------------------------------------- */
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   /* ---- Type scale (derived, ~1.25 ratio) -------------------------- */
-  --text-display: 2.75rem; /* 44px */
+  --text-display: 3.75rem; /* 60px */
   --text-display--line-height: 1.05;
   --text-display--letter-spacing: -0.03em;
-  --text-h1: 2rem; /* 32px */
+  --text-h1: 2.65rem; /* 42.4px */
   --text-h1--line-height: 1.1;
   --text-h1--letter-spacing: -0.022em;
-  --text-h2: 1.5rem; /* 24px */
+  --text-h2: 1.8rem; /* 28.8px */
   --text-h2--line-height: 1.2;
   --text-h2--letter-spacing: -0.015em;
   --text-h3: 1.1875rem; /* 19px */
@@ -54,10 +53,10 @@
   --spacing-section: 3rem; /* 48px between sections */
 
   /* ---- Shape (prescribed ranges) ---------------------------------- */
-  --radius-hero: 26px; /* large content cards: 22–28px */
-  --radius-card: 22px;
-  --radius-control: 12px; /* buttons & inputs: 10–14px */
-  --radius-control-sm: 10px;
+  --radius-hero: 32px; /* large content cards: 22–28px */
+  --radius-card: 24px;
+  --radius-control: 16px; /* buttons & inputs: 10–14px */
+  --radius-control-sm: 12px;
 
   /* ---- Elevation --------------------------------------------------- */
   /* Deliberately green-tinted rather than neutral grey, so shadows belong

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Card, Avatar, PlaceImage } from "../../components/primitives";
 import { CATEGORY_DEFAULTS } from "../../types/logistics";
-import type { VerifiedRecommendation } from "../../types/recommendation";
+import type { VerifiedRecommendation, UnlocatedSuggestion } from "../../types/recommendation";
 import type { Vote } from "../../state/types";
 import type { VoteTally } from "../../state/votes";
 
@@ -40,7 +40,7 @@ interface RecommendationCardProps {
   tally: VoteTally;
   groupSize: number;
   mustDo: boolean;
-  /** Staggers arrival so a grid settles rather than appearing at once. */
+  /** Loads the first visible photos eagerly. */
   index?: number;
   onVote: (vote: Vote) => void;
   onToggleMustDo: () => void;
@@ -62,13 +62,16 @@ export function RecommendationCard({
 
   return (
     <Card
-      className="enter-rise group flex flex-col p-0"
-      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+      role="article"
+      aria-label={place.name}
+      className="recommendation-card group flex flex-col p-0"
     >
-      <div className="relative aspect-[16/10] overflow-hidden">
+      <div className="recommendation-photo relative aspect-[16/10] overflow-hidden">
         <PlaceImage
           src={place.photoUrl}
           alt={place.name}
+          lat={place.lat}
+          lon={place.lon}
           category={place.category}
           seed={place.id}
           attribution={place.photoAttribution}
@@ -90,7 +93,7 @@ export function RecommendationCard({
           onClick={onToggleMustDo}
           aria-pressed={mustDo}
           aria-label={mustDo ? `Remove ${place.name} from your must-dos` : `Mark ${place.name} a must-do`}
-          className={`absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-colors duration-[var(--motion-hover)] ${
+          className={`absolute bottom-3 right-3 flex size-11 items-center justify-center rounded-full backdrop-blur-sm transition-colors duration-[var(--motion-hover)] ${
             mustDo
               ? "bg-forest text-paper"
               : "bg-[rgba(255,253,250,0.9)] text-muted-strong hover:text-forest"
@@ -100,7 +103,7 @@ export function RecommendationCard({
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col p-[var(--spacing-card-tight)]">
+      <div className="recommendation-body flex flex-1 flex-col p-[var(--spacing-card-tight)]">
         <h3 className="text-h3 font-semibold leading-tight text-ink">{place.name}</h3>
         {rec.reason && <p className="mt-1.5 text-small text-muted-strong">{rec.reason}</p>}
 
@@ -154,43 +157,83 @@ export function RecommendationCard({
           </>
         )}
 
-        <div className="mt-auto pt-4">
-          {tally.in.length > 0 && (
-            <div className="mb-3 flex items-center gap-2">
-              <span className="flex -space-x-2">
-                {tally.in.map((n) => (
-                  <Avatar key={n} name={n} size="sm" ringed />
-                ))}
-              </span>
-              <span className="text-micro tabular-nums text-muted-strong">
-                {tally.in.length} of {groupSize} in
-                {tally.maybe.length > 0 ? ` · ${tally.maybe.length} maybe` : ""}
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1.5 border-t border-line pt-3">
-            {VOTES.map((v) => {
-              const chosen = vote === v.id;
-              return (
-                <button
-                  key={v.id}
-                  onClick={() => onVote(v.id)}
-                  aria-pressed={chosen}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-small font-medium transition-[background-color,color,transform] duration-[var(--motion-press)] active:scale-[0.97] ${
-                    chosen
-                      ? "bg-forest text-paper"
-                      : "border border-line text-muted-strong hover:border-accent hover:text-ink"
-                  }`}
-                >
-                  <v.Icon strokeWidth={2.25} className="size-3.5 shrink-0" />
-                  <span className="truncate">{v.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <VoteActions vote={vote} tally={tally} groupSize={groupSize} onVote={onVote} />
       </div>
     </Card>
+  );
+}
+
+
+export function UnlocatedCard({ suggestion, destination, vote, tally, groupSize, onVote }: { suggestion: UnlocatedSuggestion; destination: string } & Pick<RecommendationCardProps, "vote" | "tally" | "groupSize" | "onVote">) {
+  const category = suggestion.category ?? "place";
+  const query = encodeURIComponent(`${suggestion.name}, ${destination}`);
+  return (
+    <Card role="article" aria-label={suggestion.name} className="recommendation-card recommendation-card--unverified flex flex-col p-0">
+      <div className="recommendation-photo relative aspect-[16/10] overflow-hidden">
+        <PlaceImage alt={suggestion.name} category={category} seed={suggestion.name} className="size-full" />
+        <span className="absolute left-3 top-3 rounded-full bg-paper/95 px-2.5 py-1 text-micro font-semibold text-forest">
+          {CATEGORY_NOTE[category]}
+        </span>
+      </div>
+      <div className="recommendation-body flex flex-1 flex-col p-[var(--spacing-card-tight)]">
+        <h3 className="text-h3 font-semibold leading-tight text-ink">{suggestion.name}</h3>
+        <p className="mt-2 inline-flex items-center gap-1.5 text-small text-warn">
+          <MapPin aria-hidden="true" className="size-4" />Location unverified
+        </p>
+        <p className="mt-1 text-micro text-muted-strong">
+          {suggestion.source === "chat" ? "Mentioned in your chat" : suggestion.source === "proposed" ? "AI suggestion to check" : "Suggestion to check"}
+        </p>
+        {suggestion.why && <p className="mt-2 text-small text-muted-strong">{suggestion.why}</p>}
+        <p className="mt-2 text-small text-muted-strong">Vote to keep this in your trip. Confirm the location before scheduling it.</p>
+        <a href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener noreferrer"
+          aria-label={`Search ${suggestion.name} on map`}
+          className="mt-3 text-small font-medium text-accent underline underline-offset-4">
+          Search on map
+        </a>
+        <VoteActions vote={vote} tally={tally} groupSize={groupSize} onVote={onVote} />
+      </div>
+    </Card>
+  );
+}
+
+
+function VoteActions({ vote, tally, groupSize, onVote }: Pick<RecommendationCardProps, "vote" | "tally" | "groupSize" | "onVote">) {
+  return (
+    <div className="mt-auto pt-4">
+      {tally.in.length > 0 && (
+        <div className="mb-3 flex items-center gap-2">
+          <span className="flex -space-x-2">
+            {tally.in.map((n) => (
+              <Avatar key={n} name={n} size="sm" ringed />
+            ))}
+          </span>
+          <span className="text-micro tabular-nums text-muted-strong">
+            {tally.in.length} of {groupSize} in
+            {tally.maybe.length > 0 ? ` · ${tally.maybe.length} maybe` : ""}
+          </span>
+        </div>
+      )}
+
+      <div className="recommendation-votes flex items-center gap-1.5 border-t border-line pt-3" role="group" aria-label="Your vote">
+        {VOTES.map((v) => {
+          const chosen = vote === v.id;
+          return (
+            <button
+              key={v.id}
+              onClick={() => onVote(v.id)}
+              aria-pressed={chosen}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-small font-medium transition-[background-color,color,transform] duration-[var(--motion-press)] active:scale-[0.97] ${
+                chosen
+                  ? "bg-forest text-paper"
+                  : "border border-line text-muted-strong hover:border-accent hover:text-ink"
+              }`}
+            >
+              <v.Icon strokeWidth={2.25} className="size-3.5 shrink-0" />
+              <span className="truncate">{v.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

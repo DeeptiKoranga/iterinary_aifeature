@@ -25,12 +25,13 @@ export async function discoverPlaces(
 ): Promise<DiscoveryResult> {
   const groups: Place[][] = [];
   const rejected: DiscoveryResult["rejected"] = [];
+  const errors: unknown[] = [];
 
   const cafeTask = placesByCategory(CAFE_CATEGORIES, centre)
     .then((raw) =>
       raw.filter(isUsablePlace).map((r) => normalise(r, "cafe", "category")),
     )
-    .catch(() => [] as Place[]);
+    .catch((err: unknown) => { errors.push(err); return [] as Place[]; });
 
   const namedTasks = namedPlaces.map(async ({ names, source }) => {
     const usable = dropDestinationItself(names, destinationName);
@@ -38,10 +39,14 @@ export async function discoverPlaces(
     try {
       const result = await resolveNames(usable, centre);
       rejected.push(...result.rejected);
+      for (const place of result.places) {
+        if (!isUsablePlace(place)) rejected.push({ name: place.query ?? place.name, reason: "map match needs review" });
+      }
       return result.places
         .filter(isUsablePlace)
-        .map((r) => normalise(r, categoriseByTags(r.categories), source));
-    } catch {
+        .map((r) => normalise(r, "place", source));
+    } catch (err) {
+      errors.push(err);
       return [] as Place[];
     }
   });
@@ -49,7 +54,9 @@ export async function discoverPlaces(
   const [cafes, ...named] = await Promise.all([cafeTask, ...namedTasks]);
   groups.push(cafes ?? [], ...named);
 
-  return { places: mergePlaces(...groups), rejected };
+  const places = mergePlaces(...groups);
+  if (places.length === 0 && errors.length > 0) throw errors[0];
+  return { places, rejected };
 }
 
 /** The group names their destination constantly ("our Mussoorie trip"), and
@@ -62,16 +69,6 @@ export function dropDestinationItself(names: string[], destination?: string): st
     const name = n.trim().toLowerCase();
     return name !== d && name !== `${d} city` && name !== `${d} town`;
   });
-}
-
-/** Best-effort category from Geoapify tags. Named sources rarely carry useful
- *  tags, so anything uncertain becomes a "place" rather than guessing. */
-function categoriseByTags(tags: string[] | undefined): Place["category"] {
-  if (!tags) return "place";
-  if (tags.some((t) => t.startsWith("catering.cafe"))) return "cafe";
-  if (tags.some((t) => t.startsWith("entertainment") || t.startsWith("sport") || t.startsWith("leisure")))
-    return "activity";
-  return "place";
 }
 
 /**

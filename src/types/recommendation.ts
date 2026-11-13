@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Place, RejectedName } from "./place";
+import type { Place, PlaceCategory, RejectedName } from "./place";
 
 /** Task 2 output contract.
  *
@@ -56,13 +56,20 @@ export interface VerifiedRecommendation {
   flags: { participant: string; constraint: string }[];
 }
 
+/** An idea to explore whose location has not been confirmed. No coordinates or score. */
+export interface UnlocatedSuggestion extends RejectedName {
+  category?: PlaceCategory;
+  source?: "chat" | "proposed";
+  why?: string;
+}
+
 export interface VerifiedRecommendations {
   recommendations: VerifiedRecommendation[];
   /** IDs the model returned that were not in the supplied set. Reported, not
    *  silently swallowed — a non-empty list means the prompt needs work. */
   unknownIds: string[];
-  /** Suggested names that failed geocoding or the name-match guard. */
-  rejectedSuggestions: RejectedName[];
+  /** Unlocated ideas remain visible for exploration, outside automatic routing. */
+  rejectedSuggestions: UnlocatedSuggestion[];
   /** Candidates the model did not rank. They are still shown, unscored —
    *  a non-empty list means the prompt is not getting full coverage. */
   unranked?: string[];

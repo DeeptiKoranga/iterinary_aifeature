@@ -6,6 +6,7 @@ import { RouteMap } from "../../components/domain/RouteMap";
 import { EveryoneView } from "./EveryoneView";
 import { CostPanel } from "./CostPanel";
 import { ReoptimisePreview } from "./ReoptimisePreview";
+import "./Itinerary.css";
 import { breakdownFor, type PlanDiff } from "../../optimizer/costs";
 import type { Itinerary as ItineraryData, ScheduledItem } from "../../types/itinerary";
 import type { Trip } from "../../types/domain";
@@ -76,14 +77,20 @@ export function Itinerary({
       <ScreenShell hasStickyBar>
         <JourneyProgress current="plan" />
 
-        <div className="mt-10 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-h1 font-bold tracking-[-0.022em]">Your plan</h1>
+        <header className="itinerary-header">
+          <div className="itinerary-title">
+            <p className="label-eyebrow">{trip.destination.name} · {trip.dateLabel}</p>
+            <h1>Your trip.<br /><em>All coming together.</em></h1>
             <p className="mt-2 max-w-[52ch] text-body text-muted-strong">
               Built around what everyone voted for and what can&rsquo;t be moved.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="itinerary-header-actions">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="flex -space-x-2">{participants.slice(0, 4).map((n) => <Avatar key={n} name={n} ringed />)}</span>
+              <span className="text-small">{participants.length} {participants.length === 1 ? "traveller" : "travellers"}<br /><span className="text-muted-strong">{itinerary.days.length} {itinerary.days.length === 1 ? "day" : "days"} together</span></span>
+            </div>
+            <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setShowCosts((v) => !v)}>
               {showCosts ? "Hide the costs" : "What it costs"}
             </Button>
@@ -92,10 +99,11 @@ export function Itinerary({
                 {reoptimising ? "Working…" : "Try another way"}
               </Button>
             )}
+            </div>
           </div>
-        </div>
+        </header>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="itinerary-stats">
           <Stat label="Each, roughly" value={`₹${s.costPerPersonInr.toLocaleString("en-IN")}`} />
           <Stat label="Travelling" value={formatMin(s.travelMin)} />
           <Stat label="Route" value={`${s.distanceKm} km`} />
@@ -108,13 +116,16 @@ export function Itinerary({
           </div>
         )}
 
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="itinerary-controls">
+          <div><p className="label-eyebrow mb-2">Turn the page</p>
           <Tabs
             label="Day"
             active={String(dayIndex)}
             onChange={(id) => setDayIndex(Number(id))}
             items={itinerary.days.map((d, i) => ({ id: String(i), label: `Day ${d.dayNumber}` }))}
           />
+          </div>
+          <div><p className="label-eyebrow mb-2">Make it yours</p>
           <Tabs
             label="View"
             active={view}
@@ -125,19 +136,22 @@ export function Itinerary({
               { id: "mine", label: "My day" },
             ]}
           />
+          </div>
         </div>
+
+        {day && <div className="itinerary-day-heading"><h2>Day {day.dayNumber}<span> / {day.date}</span></h2><p>{view === "mine" ? `${currentUser}’s day` : view === "everyone" ? "A little space for everyone" : "The group’s day out"}</p></div>}
 
         {view === "everyone" ? (
           <div className="mt-6">
             {day && <EveryoneView day={day} participants={participants} />}
           </div>
         ) : (
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <ol className="flex flex-col gap-3">
+          <div className="itinerary-workspace mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
+            <ol className="itinerary-timeline flex flex-col gap-4">
               {items.map((item, i) => (
                 <li
                   key={item.id}
-                  className="enter-rise"
+                  className={`itinerary-stop enter-rise ${item.kind === "travel" ? "itinerary-travel" : ""}`}
                   style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
                 >
                   {item.kind === "travel" ? (
@@ -152,7 +166,7 @@ export function Itinerary({
                       </span>
                     </div>
                   ) : (
-                    <Card className={`p-[var(--spacing-card-tight)] ${KIND_TONE[item.kind]}`}>
+                    <Card className={`itinerary-stop-card p-[var(--spacing-card-tight)] ${KIND_TONE[item.kind]}`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         {item.place && (
                           <PlaceImage
@@ -160,7 +174,8 @@ export function Itinerary({
                             alt={item.title}
                             category={item.place.category}
                             seed={item.place.id}
-                            className="size-16 shrink-0 overflow-hidden rounded-[12px]"
+                            attribution={item.place.photoAttribution}
+                            className="itinerary-stop-image shrink-0 overflow-hidden rounded-[16px]"
                           />
                         )}
                         <div className="min-w-0 flex-1">
@@ -231,12 +246,13 @@ export function Itinerary({
               ))}
             </ol>
 
-            <aside className="flex flex-col gap-4">
-              {/* The map is hidden on the smallest screens so the timeline,
-                  which is the thing people actually read, keeps the space. */}
-              <div className="hidden sm:block">{day && <RouteMap day={day} home={home} />}</div>
+            <aside className="itinerary-sidebar flex flex-col gap-4">
+              <div className="itinerary-map-panel">
+                <div className="flex items-center justify-between px-5 py-4"><h2 className="text-body font-medium">A day, mapped out</h2><MapPin className="size-4 text-accent" /></div>
+                {day && <RouteMap day={day} home={home} />}
+              </div>
 
-              <Card className="p-[var(--spacing-card)]">
+              <Card className="itinerary-plan-note p-[var(--spacing-card)]">
                 <h2 className="label-eyebrow inline-flex items-center gap-1.5">
                   <Sparkles strokeWidth={2} className="size-3.5" />
                   How this was put together
@@ -253,22 +269,22 @@ export function Itinerary({
                   <li>{day ? `${day.distanceKm} km on this day` : ""}</li>
                 </ul>
               </Card>
-
-              {itinerary.unscheduled.length > 0 && (
-                <Card className="p-[var(--spacing-card)]">
-                  <h2 className="label-eyebrow">Didn&rsquo;t fit</h2>
-                  <ul className="mt-3 flex flex-col gap-1">
-                    {itinerary.unscheduled.map((u) => (
-                      <li key={u.placeId} className="text-small text-muted-strong">
-                        <span className="text-ink">{u.name}</span> — {u.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              )}
             </aside>
           </div>
         )}
+        {itinerary.unscheduled.length > 0 && (
+          <Card className="itinerary-unscheduled mt-6 p-[var(--spacing-card)]">
+            <h2 className="label-eyebrow">Still to arrange</h2>
+            <ul className="mt-3 flex flex-col gap-1">
+              {itinerary.unscheduled.map((u) => (
+                <li key={u.placeId} className="text-small text-muted-strong">
+                  <span className="text-ink">{u.name}</span> &mdash; {u.reason}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
       </ScreenShell>
 
       <StickyActionBar
@@ -304,10 +320,10 @@ export function Itinerary({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="p-4">
+    <div className="itinerary-stat">
       <p className="label-eyebrow">{label}</p>
       <p className="mt-1 text-h3 font-semibold tabular-nums text-ink">{value}</p>
-    </Card>
+    </div>
   );
 }
 

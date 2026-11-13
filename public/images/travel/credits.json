@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Udaipur",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/960px-Evening_view%2C_City_Palace%2C_Udaipur.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Udaipur \u00b7 Wikimedia",
+    "author": "Geri",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Evening_view,_City_Palace,_Udaipur.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "changes": "Resized and cropped to fit"
+  },
+  {
+    "name": "Lake Pichola",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Udaipur_Lake_India.JPG/960px-Udaipur_Lake_India.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "Lake Pichola \u00b7 Wikimedia",
+    "author": "Uri Sittan",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Udaipur_Lake_India.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Resized and cropped to fit"
+  },
+  {
+    "name": "City Palace, Udaipur",
+    "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Udaipur_City_Palace.jpg/960px-Udaipur_City_Palace.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "attribution": "City Palace, Udaipur \u00b7 Wikimedia",
+    "author": "Henrik Bennetsen",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Udaipur_City_Palace.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "changes": "Resized and cropped to fit"
+  },
+  {
+    "name": "Spiti Valley",
+    "image": "/images/travel/spiti.jpg",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Spiti_River_Kaza_Himachal_Jun18_D72_7232.jpg",
+    "attribution": "Spiti \u00b7 Wikimedia",
+    "bytes": 209691,
+    "author": "Timothy A. Gonsalves",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Resized and cropped to fit"
+  },
+  {
+    "name": "Munnar",
+    "image": "/images/travel/munnar.jpg",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Munnar_Overview.jpg",
+    "attribution": "Munnar \u00b7 Wikimedia",
+    "bytes": 221336,
+    "author": "Kondephy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Resized and cropped to fit"
+  },
+  {
+    "name": "Palolem Beach",
+    "image": "/images/travel/palolem.jpg",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Palolem_Beach,_South_Goa.jpg",
+    "attribution": "Palolem Beach \u00b7 Wikimedia",
+    "bytes": 104544,
+    "author": "iMahesh",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Resized and cropped to fit"
+  }
+]

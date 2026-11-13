@@ -1,3 +1,4 @@
+import { Compass } from "lucide-react";
 import { useState } from "react";
 import { Button, Input, Modal } from "../../components/primitives";
 import { searchGazetteer } from "../../places/gazetteer";
@@ -91,6 +92,7 @@ export function CreateTrip({ open, onClose, onCreate, hostName }: CreateTripProp
       }
     >
       <div className="flex flex-col gap-5">
+        <div className="create-trip-intro"><span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-lime text-ink"><Compass aria-hidden="true" className="size-5" /></span><p>A name, a place, your favourite people.<br /><span className="text-muted-strong">That is how the good trips begin.</span></p></div>
         <Input
           label="Your name"
           value={host}

@@ -1,8 +1,11 @@
-import { Card } from "../components/primitives";
+import { Button } from "../components/primitives";
+import { Sparkles, AlertCircle } from "lucide-react";
 import { JourneyProgress, ScreenShell } from "../components/layout";
-import type { JourneyStage } from "../types/domain";
+import { DestinationSlideshow } from "../components/domain/DestinationSlideshow";
+import type { Trip, JourneyStage } from "../types/domain";
 
 interface WorkingProps {
+  trip: Trip;
   stage: JourneyStage;
   title: string;
   detail: string;
@@ -13,34 +16,38 @@ interface WorkingProps {
 /** Shown while an AI call is in flight, and when one fails. A failure states
  *  what went wrong rather than spinning forever — free-tier capacity makes
  *  this a normal path, not an exceptional one. */
-export function Working({ stage, title, detail, error, onRetry }: WorkingProps) {
+export function Working({ trip, stage, title, detail, error, onRetry }: WorkingProps) {
   return (
     <ScreenShell>
       <JourneyProgress current={stage} />
-      <Card className="mt-12 p-[var(--spacing-card)]">
+      <div className="mx-auto mt-12 max-w-3xl text-center">
+        <span className={`mx-auto mb-6 flex size-16 items-center justify-center rounded-full ${error ? "bg-warn-soft text-warn" : "bg-lime text-ink"}`}>
+          {error ? <AlertCircle className="size-7" aria-hidden="true" /> : <Sparkles className="size-7 motion-safe:animate-pulse" aria-hidden="true" />}
+        </span>
         {error ? (
           <>
-            <h1 className="text-h2 font-semibold">That didn&rsquo;t work</h1>
-            <p className="mt-2 max-w-[56ch] text-body text-muted-strong">{error}</p>
+            <h1 className="font-[family-name:var(--font-editorial)] text-h1">That didn&rsquo;t work</h1>
+            <p role="alert" className="mx-auto mt-3 max-w-[56ch] text-body text-muted-strong">{error}</p>
             {onRetry && (
-              <button
+              <Button
                 onClick={onRetry}
-                className="mt-5 rounded-[var(--radius-control)] bg-forest px-5 py-2.5 text-body text-paper"
+                className="mt-6"
               >
                 Try again
-              </button>
+              </Button>
             )}
           </>
         ) : (
           <>
-            <h1 className="flex items-center gap-3 text-h2 font-semibold">
-              <span className="pulse-live text-accent" aria-hidden="true" />
+            <p className="label-eyebrow text-accent">Your people. Your kind of trip.</p>
+            <h1 className="mt-3 font-[family-name:var(--font-editorial)] text-h1">
               {title}
             </h1>
-            <p className="mt-2 max-w-[56ch] text-body text-muted-strong">{detail}</p>
+            <p role="status" className="mx-auto mt-3 max-w-[56ch] text-body text-muted-strong">{detail}</p>
           </>
         )}
-      </Card>
+      </div>
+      <DestinationSlideshow trip={trip} />
     </ScreenShell>
   );
 }

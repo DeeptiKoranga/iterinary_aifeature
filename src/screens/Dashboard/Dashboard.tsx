@@ -1,7 +1,8 @@
+import { Plus, ArrowUpRight, Compass } from "lucide-react";
 import { TripCard, PastTripCard } from "../../components/domain";
 import { ScreenShell } from "../../components/layout";
-import { EmptyState } from "../../components/primitives";
-import { Plus, Map as MapIcon } from "lucide-react";
+import { Button } from "../../components/primitives";
+import { DashboardHero } from "./DashboardHero";
 import type { PastTrip, Trip } from "../../types/domain";
 
 interface DashboardProps {
@@ -13,68 +14,23 @@ interface DashboardProps {
   onCreateTrip: () => void;
 }
 
-export function Dashboard({
-  greetingName,
-  onDeleteTrip,
-  trips,
-  pastTrips,
-  onOpenTrip,
-  onCreateTrip,
-}: DashboardProps) {
+export function Dashboard({ greetingName, onDeleteTrip, trips, pastTrips, onOpenTrip, onCreateTrip }: DashboardProps) {
   return (
-    <>
-      <ScreenShell>
-        <h1 className="text-display font-bold tracking-[-0.03em]">
-          {greetingName === "there" ? "Hello there" : `Hello, ${greetingName}`}
-        </h1>
-        <p className="mt-2 max-w-[42ch] text-body text-muted-strong">
-          {trips.length > 0
-            ? "Pick up where your group left off."
-            : "Nothing planned yet. Start a trip and invite the group."}
-        </p>
-
-        <section className="mt-[var(--spacing-section)]">
-          <h2 className="label-eyebrow">Current trips</h2>
-          <div className="mt-4 flex flex-col gap-5">
-            {trips.length > 0 ? (
-              trips.map((trip, i) => (
-                <div
-                  key={trip.id}
-                  className="enter-rise"
-                  style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
-                >
-                  <TripCard trip={trip} onOpen={onOpenTrip} onDelete={onDeleteTrip} />
-                </div>
-              ))
-            ) : (
-              <EmptyState
-                icon={MapIcon}
-                title="No trips yet"
-                detail="Start one, invite the group, and let the chat do the rest."
-              />
-            )}
-          </div>
+    <ScreenShell>
+      <DashboardHero onCreate={onCreateTrip} />
+      <div className="travel-dashboard-heading">
+        <div><p className="label-eyebrow mb-2">{greetingName === "there" ? "A little wanderlust" : `Good to see you, ${greetingName}`}</p><h2>Your next <em>chapter.</em></h2></div>
+        <Button variant="secondary" onClick={onCreateTrip} aria-label="Plan a new trip"><Plus aria-hidden="true" className="size-4" />Plan a new trip</Button>
+      </div>
+      <div className="travel-journeys">
+        <section aria-label="Current trips" className="travel-trip-list">
+          {trips.length ? trips.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} onDelete={onDeleteTrip} />) : (
+            <div className="travel-empty"><Compass aria-hidden="true" className="size-8 text-accent" /><h3 className="text-h2 font-medium tracking-tight">Your first adventure starts here</h3><p className="max-w-[38ch] text-small text-muted-strong">A weekend away, a long-overdue reunion, or just a change of scenery. Start a trip and bring your people.</p><Button onClick={onCreateTrip}>Start your first trip <ArrowUpRight aria-hidden="true" className="size-4" /></Button></div>
+          )}
         </section>
-
-        {pastTrips.length > 0 && (
-          <section className="mt-[var(--spacing-section)]">
-            <h2 className="label-eyebrow">Past trips</h2>
-            <div className="mt-4 flex flex-col gap-2">
-              {pastTrips.map((trip) => (
-                <PastTripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />
-              ))}
-            </div>
-          </section>
-        )}
-      </ScreenShell>
-
-      <button
-        onClick={onCreateTrip}
-        aria-label="Plan a new trip"
-        className="fixed bottom-7 right-6 z-30 inline-flex size-14 items-center justify-center rounded-full bg-forest text-paper shadow-[var(--shadow-lift)] transition-[background-color,transform] duration-[var(--motion-hover)] ease-[var(--ease-calm)] hover:-translate-y-0.5 hover:bg-accent active:scale-95"
-      >
-        <Plus strokeWidth={2.25} className="size-6" />
-      </button>
-    </>
+        <aside className="travel-journey-note"><p className="label-eyebrow">Less admin. More adventure.</p><h3>From &ldquo;we should go&rdquo;<br />to <em>&ldquo;we&rsquo;re really going.&rdquo;</em></h3><p className="max-w-[35ch] text-small text-muted-strong">Your group already has the ideas. JOVI brings the chat, the choices and the practical bits together.</p><ol><li><span>1</span>Bring your chat</li><li><span>2</span>Pick together</li><li><span>3</span>Go somewhere</li></ol></aside>
+      </div>
+      {pastTrips.length > 0 && <section className="mt-10"><div className="travel-dashboard-heading"><div><p className="label-eyebrow mb-2">The good memories</p><h2>Places you&rsquo;ve <em>been.</em></h2></div></div><div className="grid gap-3 sm:grid-cols-2">{pastTrips.map((trip) => <PastTripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)}</div></section>}
+    </ScreenShell>
   );
 }

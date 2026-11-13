@@ -90,7 +90,7 @@ function Compare({
   better: boolean;
 }) {
   return (
-    <div className="rounded-[12px] border border-line p-3">
+    <div className="rounded-[20px] border border-line bg-ivory p-4">
       <p className="label-eyebrow">{label}</p>
       <p className="mt-1 text-small text-muted-strong line-through">{before}</p>
       <p className={`text-body font-semibold ${better ? "text-accent" : "text-warn"}`}>{after}</p>

@@ -11,17 +11,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-medium transition-[background-color,color,box-shadow,opacity] duration-200 ease-[var(--ease-calm)] disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-2 font-medium transition-[background-color,color,box-shadow,opacity,transform] hover:-translate-y-0.5 active:translate-y-0 disabled:transform-none duration-200 ease-[var(--ease-calm)] disabled:opacity-45 disabled:cursor-not-allowed";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-forest text-paper hover:bg-ink",
+  primary: "bg-lime text-ink hover:bg-[color-mix(in_srgb,var(--color-lime)_75%,white)]",
   secondary: "bg-paper text-ink border border-line hover:border-accent",
   ghost: "bg-transparent text-accent hover:bg-sage",
 };
 
 const sizes: Record<Size, string> = {
-  md: "h-11 px-5 text-body rounded-[var(--radius-control)]",
-  lg: "h-13 px-7 text-body rounded-[var(--radius-control)]",
+  md: "h-11 px-5 text-body rounded-full",
+  lg: "h-13 px-7 text-body rounded-full",
 };
 
 export function Button({

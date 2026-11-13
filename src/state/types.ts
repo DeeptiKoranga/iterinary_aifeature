@@ -25,8 +25,8 @@ export interface AppState {
   chats: Record<string, ChatRow>;
   /** Extracted preferences, keyed by trip id. */
   extractions: Record<string, ExtractionRow>;
-  /** Verified recommendations, keyed by trip id. Not persisted — they are
-   *  rebuilt from the place cache and the AI cache. */
+  /** Verified recommendations, keyed by trip id and persisted with the plan.
+   *  Invalidated when the imported chat or reviewed preferences change. */
   recommendations: Record<string, VerifiedRecommendations>;
   /** `tripId|placeId|person` → vote. */
   votes: Record<string, Vote>;
@@ -63,7 +63,9 @@ export type Action =
   | { type: "trip/whatsappLinkSet"; tripId: string; link: string }
   | { type: "trip/participantAdded"; tripId: string; name: string }
   | { type: "trip/deleted"; tripId: string }
-  | { type: "chat/imported"; tripId: string; row: ChatRow }
+  /** `hostAs`: the chat name the host picked as themselves, when it differs
+   *  from the name they gave the trip. */
+  | { type: "chat/imported"; tripId: string; row: ChatRow; hostAs?: string }
   | { type: "chat/cleared"; tripId: string }
   | {
       type: "extraction/stored";

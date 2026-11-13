@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Button, Card, Input } from "../../components/primitives";
+import { Button, Card, Input, Avatar, PlaceImage } from "../../components/primitives";
+import { ArrowUpRight, MapPin } from "lucide-react";
+import "./Join.css";
 import { ScreenShell } from "../../components/layout";
 import type { Trip } from "../../types/domain";
 
@@ -28,7 +30,8 @@ export function Join({ trip, onJoin, onDismiss }: JoinProps) {
   if (!trip) {
     return (
       <ScreenShell>
-        <Card className="mt-12 p-[var(--spacing-card)]">
+        <Card className="join-unavailable mt-12 p-[var(--spacing-card)]">
+          <MapPin className="mb-6 size-10 text-accent" strokeWidth={1.25} />
           <h1 className="text-h2 font-semibold">This trip isn&rsquo;t on this device</h1>
           <p className="mt-2 max-w-[56ch] text-body text-muted-strong">
             JOVI keeps each trip in the browser that created it, so an invite link only opens
@@ -47,21 +50,24 @@ export function Join({ trip, onJoin, onDismiss }: JoinProps) {
 
   return (
     <ScreenShell>
-      <Card shape="hero" className="mt-10 p-0">
-        <div className="relative aspect-[21/9] overflow-hidden">
-          <img src={trip.imageUrl} alt={trip.destination.name} className="size-full object-cover" />
+      <div className="join-welcome">
+      <Card shape="hero" className="join-photo p-0">
+          <PlaceImage src={trip.imageUrl} alt={trip.destination.name} category="place" seed={trip.id} eager className="absolute inset-0 size-full" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[rgba(24,48,39,0.75)] to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
             <p className="text-small font-medium text-[rgba(255,253,250,0.85)]">
               You&rsquo;re invited · {trip.destination.name}
             </p>
-            <h1 className="mt-1 text-h1 font-bold tracking-[-0.022em] text-paper">{trip.name}</h1>
+            <h2 className="mt-2 text-[clamp(32px,4vw,48px)] leading-tight tracking-[-0.04em] text-paper">{trip.name}</h2>
+            <p className="mt-3 text-small text-paper">{trip.dateLabel}</p>
           </div>
-        </div>
       </Card>
 
-      <Card className="mt-5 max-w-md p-[var(--spacing-card)]">
-        <h2 className="label-eyebrow">Join the trip</h2>
+      <div className="join-copy">
+        <span className="join-stamp" aria-hidden="true"><ArrowUpRight strokeWidth={1.5} className="size-7" /></span>
+        <p className="label-eyebrow">Your people are going places</p>
+        <h1>There&rsquo;s room<br />for <em>you.</em></h1>
+        <div className="mt-6 flex -space-x-2">{trip.participants.slice(0, 4).map((p) => <Avatar key={p.id} name={p.name} ringed />)}</div>
         <p className="mt-2 text-small text-muted-strong">{alreadyIn(trip.participants.map((p) => p.name))}</p>
 
         <div className="mt-4">
@@ -85,7 +91,9 @@ export function Join({ trip, onJoin, onDismiss }: JoinProps) {
             Not now
           </Button>
         </div>
-      </Card>
+        <p className="mt-7 max-w-[38ch] text-small text-muted-strong">Use the name you go by in the group so your ideas find their way into the plan.</p>
+      </div>
+      </div>
     </ScreenShell>
   );
 }

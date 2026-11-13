@@ -17,7 +17,7 @@ export function JourneyProgress({ current }: JourneyProgressProps) {
   const currentIndex = STAGES.findIndex((s) => s.id === current);
 
   return (
-    <nav aria-label="Planning progress" className="flex items-center gap-2 sm:gap-3">
+    <nav aria-label="Planning progress" className="journey-progress flex flex-wrap items-center gap-2 sm:gap-3">
       {STAGES.map((stage, i) => {
         const done = i < currentIndex;
         const active = i === currentIndex;
@@ -31,7 +31,7 @@ export function JourneyProgress({ current }: JourneyProgressProps) {
                   done
                     ? "bg-accent text-paper"
                     : active
-                      ? "bg-forest text-paper"
+                      ? "bg-lime text-ink"
                       : "border border-line bg-paper text-muted-strong"
                 }`}
               >
@@ -41,7 +41,7 @@ export function JourneyProgress({ current }: JourneyProgressProps) {
                 aria-current={active ? "step" : undefined}
                 className={`text-small transition-colors duration-300 ${
                   active ? "font-semibold text-ink" : "text-muted-strong"
-                } ${i === currentIndex || i === currentIndex - 1 ? "" : "hidden sm:inline"}`}
+                } ${active ? "" : "hidden sm:inline"}`}
               >
                 {stage.label}
               </span>

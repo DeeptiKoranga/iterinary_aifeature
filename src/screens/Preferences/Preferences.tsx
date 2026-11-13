@@ -4,6 +4,8 @@ import { Lock, Star, Users, Split, Wallet, CheckCircle2, MessageSquareOff } from
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
 import { PreferenceCard } from "./PreferenceCard";
 import { AddPreference } from "./AddPreference";
+import { DestinationSlideshow } from "../../components/domain/DestinationSlideshow";
+import "./preferences.css";
 import {
   hardConstraints,
   itemKey,
@@ -12,6 +14,7 @@ import {
   sharedInterests,
   differences,
   groupBudgetInr,
+  withoutRemovedItems,
 } from "../../state/groupProfile";
 import type { ExtractionRow } from "../../data/db";
 import type { PreferenceItem } from "../../types/extraction";
@@ -46,16 +49,7 @@ export function Preferences({
     (i) => !removed.has(itemKey(currentUser, i)),
   );
 
-  const visible = useMemo(() => {
-    const result = row.result;
-    return {
-      ...result,
-      profiles: result.profiles.map((p) => ({
-        ...p,
-        items: p.items.filter((i) => !removed.has(itemKey(p.participant, i))),
-      })),
-    };
-  }, [row.result, removed]);
+  const visible = useMemo(() => withoutRemovedItems(row.result, row.removed), [row.result, row.removed]);
 
   const hard = hardConstraints(visible);
   const musts = mustDos(visible);
@@ -63,6 +57,8 @@ export function Preferences({
   const diffs = differences(visible);
   const budget = groupBudgetInr(visible);
   const confirmed = row.lockedBy.length;
+  const profiles = [...new Set([...trip.participants.map((person) => person.name), ...visible.profiles.map((profile) => profile.participant)])]
+    .map((participant) => ({ participant, items: itemsFor(visible, participant) }));
 
   return (
     <>
@@ -81,7 +77,21 @@ export function Preferences({
           </Card>
         )}
 
-        <h1 className="mt-10 text-h1 font-bold tracking-[-0.022em]">What everyone wants</h1>
+        <div className="preferences-layout">
+        <aside className="preferences-destination" aria-label="Your destination">
+          <DestinationSlideshow trip={trip} placeNames={row.result.mentionedPlaces} />
+          <div className="preferences-trip-note">
+            <p className="label-eyebrow">One trip. Your people.</p>
+            <p className="mt-2 font-[family-name:var(--font-editorial)] text-h2">A little more like <em>all of you.</em></p>
+            <p className="mt-3 text-small text-muted-strong">{trip.dateLabel} · {trip.participants.length} travellers</p>
+            <div className="mt-4 flex items-center gap-2">
+              {trip.participants.map((person) => <Avatar key={person.id} name={person.name} size="sm" />)}
+            </div>
+          </div>
+        </aside>
+        <div className="preferences-review">
+        <p className="label-eyebrow text-accent">The group, understood</p>
+        <h1 className="mt-3 text-h1 font-bold tracking-[-0.04em]">What everyone <span className="font-[family-name:var(--font-editorial)] font-normal italic">wants.</span></h1>
         <p className="mt-2 max-w-[56ch] text-body text-muted-strong">
           Read from your {trip.name} chat. Check yours is right, then lock it so the group can
           move on.
@@ -144,6 +154,29 @@ export function Preferences({
           </section>
         ) : (
           <section className="mt-6 flex flex-col gap-5">
+            <section aria-label="Travel profiles" className="flex flex-col gap-4">
+              <h2 className="label-eyebrow">Your travel people</h2>
+              {profiles.map((profile) => (
+                <Card key={profile.participant} className="p-5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Avatar name={profile.participant} />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-h3 font-semibold">{profile.participant}</h3>
+                      <p className="text-small text-muted-strong">{profile.items.length} {profile.items.length === 1 ? "preference" : "preferences"} from the chat</p>
+                    </div>
+                    <Pill tone={row.lockedBy.includes(profile.participant) ? "live" : "neutral"}>
+                      {row.lockedBy.includes(profile.participant) ? "Locked in" : "To review"}
+                    </Pill>
+                  </div>
+                  {profile.items.length ? (
+                    <ul className="mt-4 flex flex-col gap-3">
+                      {profile.items.map((item) => <PreferenceCard key={itemKey(profile.participant, item)} item={item} quote={item.evidence.quote} />)}
+                    </ul>
+                  ) : <p className="mt-4 text-small text-muted-strong">No preferences found in the chat yet.</p>}
+                  {profile.participant === currentUser && <Button variant="ghost" className="mt-3" onClick={() => setView("mine")}>Review your preferences</Button>}
+                </Card>
+              ))}
+            </section>
             <Card className="p-[var(--spacing-card)]">
               <h2 className="label-eyebrow inline-flex items-center gap-1.5">
                 <Lock strokeWidth={2} className="size-3.5" />
@@ -251,6 +284,8 @@ export function Preferences({
             </Card>
           </section>
         )}
+        </div>
+        </div>
       </ScreenShell>
 
       <StickyActionBar

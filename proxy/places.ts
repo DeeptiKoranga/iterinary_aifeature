@@ -143,15 +143,21 @@ export async function handleResolve(
   centre: { lat: number; lon: number },
 ): Promise<Response> {
   const unique = [...new Set(names.map((n) => n.trim()).filter(Boolean))].slice(0, MAX_NAMES);
+  const apiKey = key();
 
   const settled = await Promise.allSettled(
     unique.map(async (name) => {
       // Ask for several candidates so the right one can be chosen by name,
       // not merely by proximity.
-      const res = await callGeoapify(geocodeUrl(name, key(), centre, 5));
+      const res = await callGeoapify(geocodeUrl(name, apiKey, centre, 5));
       return { name, place: pickBestMatch(name, toPlaces(res, name)) };
     }),
   );
+
+  if (settled.length > 0 && settled.every((r) => r.status === "rejected")) {
+    const failed = settled[0];
+    if (failed?.status === "rejected") throw failed.reason;
+  }
 
   const places: ResolvedPlace[] = [];
   const rejected: { name: string; reason: string }[] = [];

@@ -1,5 +1,6 @@
 import { handleGeocode, handlePlaces, handleResolve, handleMatrix } from "./places";
 import { handleAi, type AiRequest } from "./ai";
+import { handleCafePhoto } from "./cafePhotos";
 import { handlePhotos } from "./photos";
 import { json } from "./_shared/secrets";
 
@@ -70,6 +71,16 @@ export async function route(req: Request): Promise<Response> {
           )
         : [];
       return await handleMatrix(nodes, typeof body.mode === "string" ? body.mode : "cab");
+    }
+
+    if (path === "/cafe-photo" && req.method === "POST") {
+      const body = await req.json().catch(() => null) as { name?: unknown; lat?: unknown; lon?: unknown } | null;
+      if (!body || typeof body.name !== "string" || !body.name.trim() || body.name.length > 120 ||
+          typeof body.lat !== "number" || !Number.isFinite(body.lat) || Math.abs(body.lat) > 90 ||
+          typeof body.lon !== "number" || !Number.isFinite(body.lon) || Math.abs(body.lon) > 180) {
+        return json({ ok: false, reason: "A place name and valid coordinates are required" }, 400);
+      }
+      return await handleCafePhoto(body.name.trim(), body.lat, body.lon);
     }
 
     if (path === "/photos" && req.method === "POST") {

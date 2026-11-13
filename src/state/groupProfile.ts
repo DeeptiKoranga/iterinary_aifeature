@@ -136,7 +136,23 @@ export function groupBudgetInr(result: ExtractionResult): number | null {
 
 /** The compact profile sent to Task 2. Deliberately small: the model needs
  *  the shape of the group's wishes, not every quote. */
-export function compactProfile(result: ExtractionResult): unknown {
+export function withoutRemovedItems(result: ExtractionResult, removed: string[]): ExtractionResult {
+  const keys = new Set(removed);
+  const removedBudget = result.profiles.some((p) => p.items.some(
+    (i) => i.category === "budget" && keys.has(itemKey(p.participant, i)),
+  ));
+  const { budgetPerPersonInr: _budget, ...signalsWithoutBudget } = result.groupSignals;
+  return {
+    ...result,
+    groupSignals: removedBudget ? signalsWithoutBudget : result.groupSignals,
+    profiles: result.profiles.map((p) => ({
+      ...p, items: p.items.filter((i) => !keys.has(itemKey(p.participant, i))),
+    })),
+  };
+}
+
+export function compactProfile(result: ExtractionResult, removed: string[] = []): unknown {
+  result = withoutRemovedItems(result, removed);
   return {
     hardConstraints: hardConstraints(result).map((i) => ({
       participant: i.participant,

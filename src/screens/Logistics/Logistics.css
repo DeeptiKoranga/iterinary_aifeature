@@ -1,0 +1,22 @@
+.logistics-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; margin-top: 45px; }
+.logistics-header h1 { margin-top: 15px; font-size: clamp(40px, 5.5vw, 62px); font-weight: 500; letter-spacing: -.055em; line-height: 1.05; }
+.logistics-header h1 em { font-family: var(--font-editorial, serif); font-weight: 400; }
+.logistics-destination { display: flex; align-items: center; gap: 14px; max-width: 340px; }
+.logistics-workspace { display: grid; gap: 25px; align-items: start; margin-top: 35px; }
+.logistics-bento { display: grid; gap: 18px; }
+.logistics-number { margin-bottom: 20px; color: var(--color-muted-strong); font-size: 10px; letter-spacing: .13em; }
+.logistics-bento h2 { font-size: 17px; letter-spacing: -.025em; text-transform: none; font-weight: 600; }
+.logistics-stay { background: #edf0e5; }
+.logistics-budget { background: #f5efdd; }
+.logistics-summary { padding: 28px; background: var(--color-lime); color: var(--color-ink); border-radius: 28px; }
+.logistics-summary-icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: #ffffff70; margin-bottom: 28px; }
+.logistics-summary h2 { margin-top: 12px; font-size: 48px; line-height: 1.1; letter-spacing: -.05em; }
+.logistics-summary h2 span { display: block; font-family: var(--font-editorial, serif); font-size: 27px; font-weight: 400; letter-spacing: -.02em; }
+.logistics-summary dl { margin-top: 30px; }
+.logistics-summary dl > div { display: flex; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid #1d292525; font-size: 12px; }
+.logistics-summary dt { opacity: .75; }
+.logistics-summary dd { text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.logistics-bento button:disabled { cursor: default; }
+@media (min-width: 720px) { .logistics-bento { grid-template-columns: 1fr 1fr; } .logistics-dates, .logistics-stay { grid-column: span 2; } }
+@media (min-width: 1100px) { .logistics-workspace { grid-template-columns: minmax(0, 1fr) 290px; } .logistics-summary { position: sticky; top: 110px; } }
+@media (max-width: 420px) { .logistics-stay button { flex-wrap: wrap; gap: 5px; } }

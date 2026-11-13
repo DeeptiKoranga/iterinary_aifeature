@@ -27,7 +27,7 @@ export function CostPanel({ breakdown, groupSize }: CostPanelProps) {
   const total = Math.max(1, breakdown.perPersonInr);
 
   return (
-    <Card className="p-[var(--spacing-card)]">
+    <Card className="itinerary-costs p-[var(--spacing-card)]">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="label-eyebrow">What it comes to</h2>
         <p className="text-small text-muted-strong">
@@ -35,7 +35,7 @@ export function CostPanel({ breakdown, groupSize }: CostPanelProps) {
         </p>
       </div>
 
-      <p className="mt-2 text-h1 font-bold tabular-nums">
+      <p className="itinerary-cost-total mt-2 text-h1 font-medium tabular-nums">
         ₹{breakdown.perPersonInr.toLocaleString("en-IN")}
         <span className="ml-2 text-body font-normal text-muted-strong">each</span>
       </p>

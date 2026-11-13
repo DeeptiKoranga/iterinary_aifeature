@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 interface ModalProps {
@@ -57,7 +58,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
-        className="absolute inset-0 bg-[rgba(24,48,39,0.32)] backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[rgba(22,37,27,0.5)] backdrop-blur-[6px]"
         style={{ animation: "jovi-fade 200ms var(--ease-calm)" }}
         onClick={onClose}
         aria-hidden="true"
@@ -68,10 +69,10 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative z-10 w-full max-w-lg rounded-t-[var(--radius-hero)] border border-line bg-paper p-[var(--spacing-card)] shadow-[var(--shadow-lift)] sm:rounded-[var(--radius-hero)]"
+        className="relative z-10 max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-t-[var(--radius-hero)] border border-line bg-paper p-[var(--spacing-card)] shadow-[var(--shadow-lift)] sm:rounded-[var(--radius-hero)]"
         style={{ animation: "jovi-rise 260ms var(--ease-calm)" }}
       >
-        <h2 className="text-h2 font-semibold">{title}</h2>
+        <div className="flex items-start justify-between gap-4"><h2 className="text-h2 font-medium tracking-tight">{title}</h2><button type="button" onClick={onClose} aria-label="Close dialog" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-ivory text-muted-strong hover:bg-sage"><X aria-hidden="true" className="size-4" /></button></div>
         <div className="mt-5">{children}</div>
         {footer && <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-end">{footer}</div>}
       </div>

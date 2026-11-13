@@ -8,20 +8,24 @@ import {
   RecommendationResult,
   type VerifiedRecommendation,
   type VerifiedRecommendations,
+  type UnlocatedSuggestion,
 } from "../types/recommendation";
 import { makePseudonymiser, encodeMessages, type Pseudonymiser } from "./pseudonymise";
 import { aiCacheKey } from "./cache";
 import { record } from "./telemetry";
-import { isUsablePlace, normalise } from "../places/normalize";
+import { cleanRecommendations } from "../places/recommendations";
+import { isUsablePlace, normalise, categoryFor } from "../places/normalize";
 import { withPhotos } from "../places/photos";
 import { resolveNames } from "../places/client";
-import type { Place } from "../types/place";
+import type { Place, RejectedName } from "../types/place";
 
 export interface RecommendOptions {
   destination: string;
   centre: { lat: number; lon: number };
   /** Already verified — from chat names and category search. */
   candidates: Place[];
+  /** Chat-mentioned places whose map lookup needs review. */
+  unresolvedPlaces?: RejectedName[];
   /** Group profile from Task 1, with real participant names. */
   groupProfile: unknown;
   participants: string[];
@@ -39,8 +43,8 @@ export type RecommendOutcome =
  * Task 2. One model call per trip, then deterministic verification.
  *
  * The model ranks places that already exist and suggests names for ones that
- * are missing. Nothing it suggests reaches the UI until the geocoder confirms
- * it, and nothing it ranks survives unless the id was one we supplied.
+ * are missing. Unlocated names remain ideas to explore; only map-confirmed
+ * places receive coordinates and enter the automatic itinerary.
  */
 export async function recommendPlaces(opts: RecommendOptions): Promise<RecommendOutcome> {
   const started = Date.now();
@@ -62,7 +66,7 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
     })),
   };
 
-  const key = aiCacheKey(RECOMMENDATION_PROMPT_VERSION, payload);
+  const key = aiCacheKey(RECOMMENDATION_PROMPT_VERSION, { ...payload, unresolvedPlaces: opts.unresolvedPlaces ?? [] });
 
   if (opts.cache) {
     const hit = await opts.cache.get(key);
@@ -73,7 +77,7 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
         promptVersion: RECOMMENDATION_PROMPT_VERSION,
         ms: Date.now() - started,
       });
-      return { ok: true, result: hit, fromCache: true };
+      return { ok: true, result: cleanRecommendations(hit), fromCache: true };
     }
   }
 
@@ -114,6 +118,11 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
   }
 
   const verified = await verifyRecommendations(parsed.data, opts, pseudo);
+  if (verified.recommendations.length === 0 && verified.rejectedSuggestions.length === 0) {
+    const reason = "No places or ideas were returned for your destination. Try again.";
+    record({ task: "recommend", outcome: "failure", promptVersion: RECOMMENDATION_PROMPT_VERSION, ms: Date.now() - started, reason });
+    return { ok: false, reason };
+  }
 
   /** Photographs are fetched once, here, rather than per card on render:
    *  Wikimedia rate-limits hard, and a card must never wait on a network
@@ -145,12 +154,12 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
  * The verification gate. Nothing here calls a model.
  *
  * Two independent guards: a ranked entry must name an id we supplied, and a
- * suggested name must survive geocoding plus the name-match check that caught
- * "Kempty Falls" resolving to a health centre.
+ * suggested name enters the routable list only after geocoding and name
+ * matching. Unconfirmed names stay separate as explorable ideas.
  */
 export async function verifyRecommendations(
   result: RecommendationResult,
-  opts: Pick<RecommendOptions, "candidates" | "centre">,
+  opts: Pick<RecommendOptions, "candidates" | "centre" | "unresolvedPlaces">,
   pseudo: Pseudonymiser,
   resolve: typeof resolveNames = resolveNames,
 ): Promise<VerifiedRecommendations> {
@@ -203,27 +212,40 @@ export async function verifyRecommendations(
     (s) => !byId.has(s.name) && !opts.candidates.some((c) => c.name.toLowerCase() === s.name.toLowerCase()),
   );
 
+  const finish = (rejected: RejectedName[]): VerifiedRecommendations => {
+    const pending: UnlocatedSuggestion[] = (opts.unresolvedPlaces ?? []).map((s) => ({
+      ...s, source: "chat", category: categoryFor(s.name),
+    }));
+    for (const rejection of rejected) {
+      const suggestion = suggestions.find((s) => s.name.toLowerCase() === rejection.name.toLowerCase());
+      pending.push({
+        ...rejection, source: "proposed", category: categoryFor(rejection.name, [], suggestion?.kind),
+        ...(suggestion ? { why: pseudo.decodeText(suggestion.why) } : {}),
+      });
+    }
+    return cleanRecommendations({ recommendations, unknownIds, unranked, rejectedSuggestions: pending });
+  };
+
   if (suggestions.length === 0) {
-    return { recommendations, unknownIds, rejectedSuggestions: [], unranked };
+    return finish([]);
   }
 
   let resolved: Awaited<ReturnType<typeof resolveNames>>;
   try {
     resolved = await resolve(suggestions.map((s) => s.name), opts.centre);
   } catch {
-    // A failed lookup must not invent places: drop every suggestion.
-    return {
-      recommendations,
-      unknownIds,
-      unranked,
-      rejectedSuggestions: suggestions.map((s) => ({ name: s.name, reason: "lookup failed" })),
-    };
+    // Preserve the ideas for exploration without inventing map coordinates.
+    return finish(suggestions.map((s) => ({ name: s.name, reason: "lookup failed" })));
   }
 
   const byName = new Map(suggestions.map((s) => [s.name.toLowerCase(), s]));
+  const rejected = [...resolved.rejected];
 
   for (const raw of resolved.places) {
-    if (!isUsablePlace(raw)) continue;
+    if (!isUsablePlace(raw)) {
+      rejected.push({ name: raw.query ?? raw.name, reason: "map match needs review" });
+      continue;
+    }
     // Match back by the name that was asked for: the resolved name often
     // differs from the query.
     const suggestion =
@@ -241,5 +263,5 @@ export async function verifyRecommendations(
     });
   }
 
-  return { recommendations, unknownIds, unranked, rejectedSuggestions: resolved.rejected };
+  return finish(rejected);
 }

@@ -244,6 +244,15 @@ describe("recommendation schema", () => {
 });
 
 describe("recommendPlaces request", () => {
+  it("does not save an empty result as successful personalization", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ok: true, result: { ranked: [], suggested: [] } })));
+    const put = vi.fn();
+    try {
+      const outcome = await recommendPlaces({ destination: "Goa", centre: CENTRE, candidates: [], groupProfile: {}, participants: [], cache: { get: async () => null, put } });
+      expect(outcome.ok).toBe(false);
+      expect(put).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("masks participant names in the group profile sent to the model", async () => {
     let sent = "";
     vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
@@ -396,4 +405,65 @@ describe("candidates never silently disappear", () => {
 
     expect(r.recommendations).toHaveLength(1);
   });
+});
+
+
+describe("duplicate recommendations", () => {
+  it("shows a repeated model ranking only once", async () => {
+    const entry = { placeId: cafe.id, matchPercent: 88, reason: "Quiet", bestFor: [], flags: [] };
+    const result = await verifyRecommendations({ ranked: [entry, entry], suggested: [] }, { candidates: [cafe], centre: CENTRE }, pseudo(), noResolve());
+    expect(result.recommendations).toHaveLength(1);
+  });
+  it("merges a suggestion resolving near an existing candidate", async () => {
+    const result = await verifyRecommendations(
+      { ranked: [], suggested: [{ name: "Landour Bakery", why: "Quiet", kind: "cafe" }] },
+      { candidates: [cafe], centre: CENTRE }, pseudo(),
+      async () => ({ places: [{ query: "Landour Bakery", name: cafe.name, lat: cafe.lat + 0.0001, lon: cafe.lon }], rejected: [] }),
+    );
+    expect(result.recommendations).toHaveLength(1);
+  });
+});
+
+
+describe("unlocated places stay available to explore", () => {
+  it("retains chat requests and AI suggestions with their origin and no invented coordinates", async () => {
+    const result = await verifyRecommendations(
+      { ranked: [], suggested: [{ name: "Patna Central Cafe", why: "P2 wants a quiet break", kind: "cafe" }] },
+      { candidates: [cafe], centre: CENTRE, unresolvedPlaces: [{ name: "Golghar", reason: "no confident match" }] },
+      pseudo(), async () => ({ places: [], rejected: [{ name: "Patna Central Cafe", reason: "no confident match" }] }),
+    );
+    expect(result.rejectedSuggestions).toEqual([
+      { name: "Golghar", reason: "no confident match", source: "chat", category: "place" },
+      { name: "Patna Central Cafe", reason: "no confident match", source: "proposed", category: "cafe", why: "Kiran wants a quiet break" },
+    ]);
+    for (const suggestion of result.rejectedSuggestions) {
+      expect(suggestion).not.toHaveProperty("lat");
+      expect(suggestion).not.toHaveProperty("lon");
+    }
+  });
+
+  it("returns an explorable result even when no suggestion has map coordinates", async () => {
+    vi.stubGlobal("fetch", async (url: string) => new Response(JSON.stringify(url === "/api/ai"
+      ? { ok: true, result: { ranked: [], suggested: [{ name: "Golghar", why: "Architecture", kind: "place" }] } }
+      : { ok: true, places: [], rejected: [{ name: "Golghar", reason: "no confident match" }] })));
+    try {
+      const result = await recommendPlaces({ destination: "Patna", centre: CENTRE, candidates: [], participants: [], groupProfile: {} });
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.result.recommendations).toEqual([]);
+        expect(result.result.rejectedSuggestions.map((s) => s.name)).toEqual(["Golghar"]);
+      }
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
+
+it("keeps an AI idea for review when its returned map record is filtered out", async () => {
+  const result = await verifyRecommendations(
+    { ranked: [], suggested: [{ name: "Golghar", why: "Architecture", kind: "place" }] },
+    { candidates: [], centre: CENTRE }, pseudo(),
+    async () => ({ places: [{ query: "Golghar", name: "Golghar", lat: 25.62, lon: 85.13 }], rejected: [] }),
+  );
+  expect(result.recommendations).toEqual([]);
+  expect(result.rejectedSuggestions).toContainEqual({ name: "Golghar", reason: "map match needs review", category: "place", source: "proposed", why: "Architecture" });
 });

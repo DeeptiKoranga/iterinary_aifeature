@@ -38,12 +38,7 @@ export async function fetchPhotos(
   return byName;
 }
 
-/**
- * Adds photographs to places that have one.
- *
- * Only landmarks are worth asking about: Wikimedia has no café coverage, and
- * asking anyway spends the rate limit on requests that cannot succeed.
- */
+/** Adds landmark photos from Wikipedia; cafe cards search Commons on demand. */
 export async function withPhotos(
   places: Place[],
   fetchImpl: typeof fetch = fetch,
@@ -62,4 +57,41 @@ export async function withPhotos(
     if (!photo) return place;
     return { ...place, photoUrl: photo.url, photoAttribution: photo.attribution };
   });
+}
+
+
+/** Cafe photos load on demand, including for previously saved trips. */
+export interface CafePhoto {
+  url: string;
+  sourceUrl: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+}
+
+export async function fetchCafePhoto(name: string, lat: number, lon: number, signal: AbortSignal): Promise<CafePhoto | null> {
+  try {
+    const response = await fetch("/api/cafe-photo", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, lat, lon }), signal, cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = await response.json() as { photo?: CafePhoto | null };
+    return body.photo ?? null;
+  } catch { return null; }
+}
+
+
+const REPRESENTATIVE_CAFES = [
+  { url: "/images/cafe-representative.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:Cafe_interior_-_San_Francisco,_CA.jpg", author: "Daderot" },
+  { url: "/images/cafe-representative-2.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:Interior_of_Kitchen_Cafe_2025-01-29.jpg", author: "Andy Li" },
+  { url: "/images/cafe-representative-3.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:W00158.jpg", author: "O.Mustafin" },
+  { url: "/images/cafe-representative-4.jpg", sourceUrl: "https://commons.wikimedia.org/wiki/File:Cafe_in_Paris_-_001.jpg", author: "Nicolas Vigier" },
+];
+
+/** A venue keeps the same representative photo across filters and reloads. */
+export function representativeCafePhoto(seed: string): CafePhoto {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  return { ...REPRESENTATIVE_CAFES[hash % REPRESENTATIVE_CAFES.length]!, license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/" };
 }

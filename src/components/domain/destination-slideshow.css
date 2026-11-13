@@ -1,0 +1,17 @@
+.destination-gallery-frame { overflow: hidden; border: 1px solid var(--color-line); border-radius: 28px; background: var(--color-paper); }
+.destination-gallery-scene { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; min-height: 18rem; background: #263d32; }
+.destination-gallery-scene > span, .destination-gallery-thumbnail > span:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.destination-gallery-expansion { animation: destination-expand 950ms cubic-bezier(.22, 1, .36, 1) both; }
+.destination-gallery-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 25%, rgba(16, 31, 25, .7) 100%); }
+.destination-gallery-caption { position: absolute; bottom: 3rem; left: 1.75rem; right: 1.75rem; color: #fffef8; pointer-events: none; animation: destination-caption 650ms 300ms both; }
+.destination-gallery-thumbnails { display: flex; overflow-x: auto; gap: .75rem; padding: 1rem 1rem .5rem; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.destination-gallery-thumbnail { position: relative; overflow: hidden; isolation: isolate; flex: 0 0 clamp(8rem, 26%, 12rem); min-width: 0; height: 7rem; scroll-snap-align: start; border-radius: 16px; text-align: left; background: #263d32; animation: destination-shift 650ms cubic-bezier(.22, 1, .36, 1) both; }
+.destination-gallery-thumbnail::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent, rgba(16, 31, 25, .8)); }
+.destination-gallery-thumbnail-label { position: absolute; z-index: 1; inset: auto .75rem 1.7rem; font-size: .75rem; font-weight: 600; line-height: 1.25; color: #fffef8; }
+.destination-gallery button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+@keyframes destination-expand { from { clip-path: inset(64% 4% 4% 64% round 18px); transform: scale(1.08); } to { clip-path: inset(0 round 0); transform: scale(1); } }
+@keyframes destination-caption { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes destination-shift { from { opacity: .4; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .destination-gallery-expansion, .destination-gallery-caption, .destination-gallery-thumbnail { animation: none; }
+}

@@ -1,0 +1,12 @@
+.import-layout { display: grid; align-items: start; gap: 2.5rem; margin-top: 2.5rem; }
+.import-guide { min-width: 0; padding: 1.5rem; border-radius: 28px; background: #e8ecdc; }
+.import-guide .destination-gallery { margin-top: 1.5rem; }
+.import-guide .destination-gallery-heading { font-size: 1.65rem; }
+.import-guide .destination-gallery-scene { aspect-ratio: 4 / 3; min-height: 14rem; }
+.import-guide .destination-gallery-thumbnail { height: 5.5rem; }
+.import-steps { display: grid; gap: 1rem; }
+.import-steps li { display: flex; align-items: baseline; gap: .8rem; font-size: .875rem; line-height: 1.6; }
+.import-steps li > span { font-size: .7rem; color: var(--color-accent); font-weight: 700; }
+@media (min-width: 960px) {
+  .import-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 3.5rem; }
+}

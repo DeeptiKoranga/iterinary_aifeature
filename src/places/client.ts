@@ -27,7 +27,8 @@ interface ResolveResponse {
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, init);
   if (!res.ok && res.status !== 400 && res.status !== 404) {
-    throw new Error(`Proxy responded ${res.status}`);
+    const body = await res.json().catch(() => null) as { reason?: unknown } | null;
+    throw new Error(typeof body?.reason === "string" ? body.reason : `Proxy responded ${res.status}`);
   }
   return (await res.json()) as T;
 }

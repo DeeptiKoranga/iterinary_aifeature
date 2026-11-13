@@ -1,0 +1,11 @@
+.preferences-layout { display: grid; gap: 3rem; margin-top: 2.5rem; align-items: start; }
+.preferences-review { min-width: 0; }
+.preferences-destination { min-width: 0; order: 2; }
+.preferences-trip-note { padding: 1.75rem .5rem; }
+.preferences-destination .destination-gallery { margin-top: 0; }
+@media (min-width: 960px) {
+  .preferences-layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 2.5rem; }
+  .preferences-destination { order: 0; position: sticky; top: 7rem; }
+  .preferences-destination .destination-gallery-scene { min-height: 27rem; aspect-ratio: 4 / 5; }
+  .preferences-destination .destination-gallery-heading { font-size: 1.65rem; }
+}

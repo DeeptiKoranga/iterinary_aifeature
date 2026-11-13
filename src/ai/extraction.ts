@@ -162,7 +162,7 @@ export function validateExtraction(
   messages?: { i: number; author: string; text: string }[],
 ): { ok: true; result: ExtractionResult } | { ok: false; reason: string } {
   const parsed = ExtractionResult.safeParse(
-    dropInvalidEntries(completeAvailability(normaliseExtractionTimes(value))),
+    dropInvalidEntries(completeAvailability(normaliseExtractionTimes(repairQuirks(value)))),
   );
   if (!parsed.success) {
     const first = parsed.error.issues[0];
@@ -179,6 +179,41 @@ export function validateExtraction(
   }
 
   return { ok: true, result: messages ? checkEvidence(parsed.data, messages) : parsed.data };
+}
+
+/** The Make route does not enforce the category enum, so a must-do can arrive
+ *  as `category: "must_do"`. That is a strength, not a category; dropping the
+ *  item would silently lose someone's must-do, so it is filed as an interest.
+ *  Empty hint strings (strict output fills every field) mean "not stated". */
+function repairQuirks(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const v = value as { profiles?: unknown; groupSignals?: unknown };
+  const signals =
+    v.groupSignals && typeof v.groupSignals === "object"
+      ? Object.fromEntries(
+          Object.entries(v.groupSignals).filter(
+            ([k, s]) => !((k === "arrivalHint" || k === "departureHint") && s === ""),
+          ),
+        )
+      : v.groupSignals;
+  return {
+    ...v,
+    groupSignals: signals,
+    profiles: Array.isArray(v.profiles)
+      ? v.profiles.map((p) => {
+          const items = (p as { items?: unknown } | null)?.items;
+          if (!Array.isArray(items)) return p;
+          return {
+            ...p,
+            items: items.map((i) =>
+              i && typeof i === "object" && (i as { category?: unknown }).category === "must_do"
+                ? { ...i, category: "interest", strength: "must_do" }
+                : i,
+            ),
+          };
+        })
+      : v.profiles,
+  };
 }
 
 /** One malformed preference or conflict (an invented category, say) is

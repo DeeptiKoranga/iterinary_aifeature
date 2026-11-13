@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Avatar } from "../primitives";
 import type { Participant } from "../../types/domain";
 
@@ -49,15 +50,15 @@ export function AppHeader({ identity, people, onChangeIdentity, onHome, onBack, 
   const canPick = people.length > 1;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[color-mix(in_srgb,var(--color-ivory)_88%,transparent)] backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-[var(--spacing-gutter)] sm:px-6">
+    <header className="site-header">
+      <div className="site-header-inner">
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={onHome}
             aria-label="JOVI — back to your trips"
-            className="text-h3 font-bold tracking-[-0.04em] text-forest"
+            className="travel-wordmark"
           >
-            JOVI
+            <span className="travel-wordmark-mark"><ArrowUpRight aria-hidden="true" className="size-5" /></span>jovi<span className="travel-wordmark-dot">.</span>
           </button>
 
           {onBack && (
@@ -72,6 +73,7 @@ export function AppHeader({ identity, people, onChangeIdentity, onHome, onBack, 
           )}
         </div>
 
+        {!onBack && <p className="header-motto">Good plans. Great company.</p>}
         <div ref={wrap} className="relative">
           <button
             onClick={() => canPick && setOpen((v) => !v)}

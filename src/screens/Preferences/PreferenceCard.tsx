@@ -49,7 +49,7 @@ export function PreferenceCard({ item, quote, onRemove }: PreferenceCardProps) {
 
   return (
     <li
-      className={`group relative overflow-hidden rounded-[16px] border border-line bg-paper p-4 transition-colors duration-[var(--motion-hover)] ${
+      className={`group relative overflow-hidden rounded-[20px] border border-line bg-paper p-4 transition-colors duration-[var(--motion-hover)] ${
         isHard ? "pl-5" : ""
       }`}
     >
@@ -96,7 +96,7 @@ export function PreferenceCard({ item, quote, onRemove }: PreferenceCardProps) {
               <button
                 onClick={() => setShowEvidence((v) => !v)}
                 aria-expanded={showEvidence}
-                className="inline-flex items-center gap-1 text-micro text-accent"
+                className="inline-flex min-h-10 items-center gap-1 text-small text-accent"
               >
                 <Quote strokeWidth={2} className="size-3" />
                 {showEvidence ? "Hide the message" : "Where this came from"}
@@ -109,7 +109,7 @@ export function PreferenceCard({ item, quote, onRemove }: PreferenceCardProps) {
           <button
             onClick={onRemove}
             aria-label={`Remove: ${item.value}`}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-strong opacity-0 transition-opacity duration-[var(--motion-hover)] hover:bg-sage hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-strong transition-colors duration-[var(--motion-hover)] hover:bg-sage hover:text-ink"
           >
             <X strokeWidth={2} className="size-4" />
           </button>

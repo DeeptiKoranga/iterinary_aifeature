@@ -1,3 +1,4 @@
+import { isSamePlace } from "../../proxy/_shared/placeName";
 import type { Place, PlaceCategory, PlaceSource } from "../types/place";
 
 export interface RawPlace {
@@ -59,6 +60,17 @@ export function isUsablePlace(raw: RawPlace): boolean {
   return isPlausibleName(raw.name) && !JUNK_NAME.test(raw.name);
 }
 
+/** Tags and explicit venue names take precedence over a search bucket or AI kind. */
+export function categoryFor(name: string, tags: string[] = [], fallback: PlaceCategory = "place"): PlaceCategory {
+  if (tags.some((t) => t === "catering" || t.startsWith("catering."))) return "cafe";
+  if (/\b(caf[e\u00e9]|coffee|bakehouse|bakery|restaurant|roasters|brewery)\b/i.test(name)) return "cafe";
+  if (/\b(ropeway|trek|trail|cruise|safari|zipline|rafting|tour|kayaking|parasailing)\b/i.test(name)) return "activity";
+  if (tags.some((t) => /^(entertainment|sport|leisure)(\.|$)/.test(t))) return "activity";
+  if (/\b(falls?|waterfall|fort|beach|temple|church|basilica|museum|palace|lake|viewpoint|garden)\b/i.test(name)) return "place";
+  if (tags.some((t) => /^(tourism|natural|heritage|religion)(\.|$)/.test(t))) return "place";
+  return fallback;
+}
+
 export function normalise(
   raw: RawPlace,
   category: PlaceCategory,
@@ -69,7 +81,7 @@ export function normalise(
     name: raw.name.trim(),
     lat: raw.lat,
     lon: raw.lon,
-    category,
+    category: categoryFor(raw.name, raw.categories, category),
     source,
     ...(raw.address ? { address: raw.address } : {}),
     ...(raw.openingHours ? { openingHours: raw.openingHours } : {}),
@@ -86,8 +98,9 @@ export function mergePlaces(...groups: Place[][]): Place[] {
 
   for (const group of groups) {
     for (const place of group) {
-      const existing = byId.get(place.id);
+      const existing = [...byId.values()].find((p) => p.id === place.id || isSamePlace(p, place));
       if (!existing || SOURCE_RANK[place.source] > SOURCE_RANK[existing.source]) {
+        if (existing) byId.delete(existing.id);
         byId.set(place.id, existing ? { ...place, ...pickRicher(existing, place) } : place);
       }
     }

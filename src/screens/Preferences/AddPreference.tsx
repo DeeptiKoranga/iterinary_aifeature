@@ -59,6 +59,7 @@ export function AddPreference({ onAdd }: AddPreferenceProps) {
         {CATEGORIES.map((c) => (
           <button
             key={c}
+            aria-pressed={c === category}
             onClick={() => setCategory(c)}
             className={`rounded-full px-3 py-1.5 text-small transition-colors duration-150 ${
               c === category ? "bg-forest text-paper" : "border border-line text-muted-strong"

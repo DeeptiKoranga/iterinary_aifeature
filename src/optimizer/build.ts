@@ -9,6 +9,7 @@ import type { Logistics, FixedBooking } from "../types/logistics";
 import type { Itinerary } from "../types/itinerary";
 import type { CandidateActivity, HardConstraint, OptimizerParticipant } from "./types";
 import type { Vote } from "../state/types";
+import { cleanRecommendations, unlocatedPlaceId } from "../places/recommendations";
 import { tallyFor } from "../state/votes";
 
 /** Turns everything the app has gathered into optimizer input, then runs it.
@@ -29,7 +30,10 @@ export async function buildPlan(args: {
   const shortlist = args.recommendations.recommendations.filter(
     (r) => tallyFor(args.votes, args.tripId, r.place.id).in.length > 0,
   );
-  const pool = shortlist.length > 0 ? shortlist : args.recommendations.recommendations.slice(0, 10);
+  const selectedUnlocated = cleanRecommendations(args.recommendations).rejectedSuggestions.filter(
+    (s) => tallyFor(args.votes, args.tripId, unlocatedPlaceId(s.name)).in.length > 0,
+  );
+  const pool = shortlist.length > 0 || selectedUnlocated.length > 0 ? shortlist : args.recommendations.recommendations.slice(0, 10);
 
   const activities: CandidateActivity[] = pool.map((r) => {
     const defaults = CATEGORY_DEFAULTS[r.place.category] ?? CATEGORY_DEFAULTS["place"]!;
@@ -68,7 +72,7 @@ export async function buildPlan(args: {
 
   const matrix = await fetchMatrix(nodes, args.logistics.transport);
 
-  return buildItinerary({
+  const itinerary = buildItinerary({
     logistics: args.logistics,
     fixedBookings: args.bookings,
     participants,
@@ -77,6 +81,14 @@ export async function buildPlan(args: {
     locked: args.locked ?? [],
     seed: args.seed ?? 42,
   });
+  return {
+    ...itinerary,
+    summary: { ...itinerary.summary, topVotedTotal: itinerary.summary.topVotedTotal + selectedUnlocated.length },
+    unscheduled: [...itinerary.unscheduled, ...selectedUnlocated.map((suggestion) => ({
+      placeId: unlocatedPlaceId(suggestion.name), name: suggestion.name,
+      reason: "Location unverified. Kept in your trip; confirm its location to schedule it.",
+    }))],
+  };
 }
 
 /** Extraction output into optimizer constraints.

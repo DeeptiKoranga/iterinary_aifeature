@@ -48,6 +48,23 @@ describe("validateExtraction", () => {
     if (!r.ok) expect(r.reason).toContain("Invented participants");
   });
 
+  it("keeps a must-do sent as a category, filed as an interest", () => {
+    const quirk = valid() as Record<string, any>;
+    quirk["profiles"][0].items[0] = {
+      category: "must_do",
+      value: "Dudhsagar Falls",
+      strength: "must_do",
+      scope: "person",
+      evidence: { messageIndex: 3, quote: "Dudhsagar Falls is a must" },
+      confidence: 0.9,
+    };
+    quirk["groupSignals"].arrivalHint = "";
+    const r = validateExtraction(quirk, ROSTER);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.result.profiles[0]!.items[0]).toMatchObject({ category: "interest", strength: "must_do" });
+    expect(r.result.groupSignals.arrivalHint).toBeUndefined();
+  });
+
   it("drops an item with no evidence", () => {
     const bad = valid() as Record<string, any>;
     delete bad["profiles"][0].items[0].evidence;

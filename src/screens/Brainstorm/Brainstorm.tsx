@@ -2,7 +2,9 @@ import { useState } from "react";
 import { MessageCircle, Check, Clock } from "lucide-react";
 import { Button, Card } from "../../components/primitives";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
+import { DestinationInspiration } from "../../components/domain/DestinationInspiration";
 import { BrainstormHero } from "./BrainstormHero";
+import "./Brainstorm.css";
 import type { Trip } from "../../types/domain";
 
 const PROMPTS = [
@@ -31,17 +33,10 @@ export function Brainstorm({ trip, isHost, hostName, onFinish }: BrainstormProps
       <ScreenShell hasStickyBar>
         <JourneyProgress current="gather" />
 
-        <div className="mt-8">
-          <BrainstormHero
-            people={trip.participants}
-            imageUrl={trip.imageUrl}
-            destination={trip.destination.name}
-          />
-        </div>
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div>
-            <h1 className="text-h1 font-bold tracking-[-0.022em]">Talk it over</h1>
+        <div className="brainstorm-intro">
+          <div className="brainstorm-copy">
+            <p className="label-eyebrow">A little daydreaming goes a long way</p>
+            <h1>Talk it over.<br /><em>Dream it up.</em></h1>
             <p className="mt-2 max-w-[52ch] text-body text-muted-strong">
               Head to your WhatsApp group and throw ideas around. Nothing here is listening —
               when you&rsquo;re done, you&rsquo;ll bring the chat back yourself.
@@ -56,25 +51,30 @@ export function Brainstorm({ trip, isHost, hostName, onFinish }: BrainstormProps
                 Open the group
               </Button>
             )}
+            <p className="mt-6 text-small text-muted-strong">{trip.destination.name} · {trip.dateLabel}</p>
           </div>
-
-          <Card className="p-[var(--spacing-card)]">
-            <h2 className="label-eyebrow">Worth covering</h2>
+          <BrainstormHero people={trip.participants} imageUrl={trip.imageUrl} destination={trip.destination.name} />
+        </div>
+          <Card className="brainstorm-prompts p-[var(--spacing-card)]">
+            <div>
+            <h2 className="text-h3 font-medium tracking-tight">Start with &ldquo;what if&hellip;&rdquo;</h2>
             <p className="mt-2 text-small text-muted-strong">
               The more of these come up, the better the plan JOVI can build.
             </p>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {PROMPTS.map((prompt) => (
+            </div>
+            <ul className="brainstorm-prompt-list">
+              {PROMPTS.map((prompt, i) => (
                 <li
                   key={prompt}
-                  className="rounded-full border border-line bg-ivory px-3 py-1.5 text-small text-ink"
+                  className="text-small text-ink"
                 >
+                  <span aria-hidden="true">0{i + 1}</span>
                   {prompt}
                 </li>
               ))}
             </ul>
           </Card>
-        </div>
+        <DestinationInspiration trip={trip} />
       </ScreenShell>
 
       <StickyActionBar

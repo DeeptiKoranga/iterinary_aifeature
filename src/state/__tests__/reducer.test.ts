@@ -131,12 +131,58 @@ describe("chat import", () => {
     expect(hosts?.[0]?.name).toBe("Aman");
   });
 
+  it("renames the host to the chat name they picked, with no phantom member", () => {
+    let state = reducer({ ...hydrated, identity: "Aman" }, {
+      type: "trip/created",
+      trip: makeTrip("t1", { participants: [{ id: "p-host", name: "Amann", role: "host" }] }),
+    });
+    state = { ...state, identity: "Amann" };
+    state = applyAction(state, { type: "chat/imported", tripId: "t1", row: chatRow, hostAs: "Aman" }, 5000);
+
+    const people = state.trips["t1"]?.participants ?? [];
+    expect(people.map((p) => p.name)).toEqual(["Aman", "Diksha", "Kiran", "Vijay"]);
+    expect(people.find((p) => p.role === "host")?.name).toBe("Aman");
+    expect(state.identity).toBe("Aman");
+  });
+
+  it("drops a stale extraction when a new chat is imported", () => {
+    let state = reducer(hydrated, { type: "trip/created", trip: makeTrip("t1") });
+    state = applyAction(state, {
+      type: "extraction/stored",
+      tripId: "t1",
+      promptVersion: "x",
+      result: { profiles: [], groupSignals: { statedMustDos: [] }, conflicts: [], mentionedPlaces: [] },
+    }, 4000);
+    state = applyAction(state, { type: "chat/imported", tripId: "t1", row: chatRow }, 5000);
+    expect(state.extractions["t1"]).toBeUndefined();
+  });
+
   it("does not duplicate people on a re-import", () => {
     let state = reducer(hydrated, { type: "trip/created", trip: makeTrip("t1") });
     state = applyAction(state, { type: "chat/imported", tripId: "t1", row: chatRow }, 5000);
     state = applyAction(state, { type: "chat/imported", tripId: "t1", row: chatRow }, 6000);
 
     expect(state.trips["t1"]?.participants).toHaveLength(4);
+  });
+
+  it("drops saved recommendations on re-import so personalization runs again", () => {
+    let state = reducer(hydrated, { type: "trip/created", trip: makeTrip("t1") });
+    const saved = { recommendations: [], unknownIds: [], rejectedSuggestions: [] };
+    state = { ...state, recommendations: { t1: saved, other: saved } };
+    state = applyAction(state, { type: "chat/imported", tripId: "t1", row: chatRow }, 5000);
+    expect(state.recommendations["t1"]).toBeUndefined();
+    expect(state.recommendations["other"]).toBe(saved);
+  });
+
+  it("drops saved recommendations when preferences are edited", () => {
+    let state = reducer(hydrated, { type: "trip/created", trip: makeTrip("t1") });
+    state = applyAction(state, {
+      type: "extraction/stored", tripId: "t1", promptVersion: "x",
+      result: { profiles: [], groupSignals: { statedMustDos: [] }, conflicts: [], mentionedPlaces: [] },
+    }, 4000);
+    state = { ...state, recommendations: { t1: { recommendations: [], unknownIds: [], rejectedSuggestions: [] } } };
+    state = reducer(state, { type: "extraction/itemRemoved", tripId: "t1", key: "Aman|interest|beaches" });
+    expect(state.recommendations["t1"]).toBeUndefined();
   });
 
   it("clears a chat without touching the trip", () => {

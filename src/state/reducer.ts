@@ -1,3 +1,4 @@
+import { cleanRecommendations } from "../places/recommendations";
 import type { AppState, Action } from "./types";
 import type { Trip } from "../types/domain";
 
@@ -62,6 +63,13 @@ function mergeParticipants(trip: Trip, names: string[]): Trip["participants"] {
   return added.length > 0 ? [...trip.participants, ...added] : trip.participants;
 }
 
+/** Changed preferences invalidate the suggestions and the plan built from them. */
+function invalidatePlan(state: AppState, tripId: string): AppState {
+  const { [tripId]: _recommendations, ...recommendations } = state.recommendations;
+  const { [tripId]: _itinerary, ...itineraries } = state.itineraries;
+  return { ...state, recommendations, itineraries };
+}
+
 export function applyAction(state: AppState, action: Action, now: number): AppState {
   switch (action.type) {
     case "hydrated":
@@ -75,8 +83,8 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
         extractions: action.extractions,
         recommendations: Object.fromEntries(
           Object.entries(action.plans)
-            .filter(([, p]) => p.recommendations)
-            .map(([id, p]) => [id, p.recommendations!]),
+            .filter(([, p]) => p.recommendations && (p.recommendations.recommendations.length > 0 || p.recommendations.rejectedSuggestions.length > 0))
+            .map(([id, p]) => [id, cleanRecommendations(p.recommendations!, action.extractions[id]?.result.mentionedPlaces)]),
         ),
         votes: Object.assign(
           {},
@@ -191,18 +199,33 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
 
     case "chat/imported": {
       /** Importing the chat also advances the trip: the group has finished
-       *  brainstorming, so the next step is reviewing preferences. */
+       *  brainstorming, so the next step is reviewing preferences. A new file
+       *  makes any earlier extraction stale, so it is dropped and re-run. */
+      const { [action.tripId]: _stale, ...extractions } = state.extractions;
+      const oldHost = state.trips[action.tripId]?.participants.find((p) => p.role === "host")?.name;
+      const renaming = action.hostAs && oldHost && action.hostAs !== oldHost ? action.hostAs : null;
+
       const withChat = {
-        ...state,
+        ...invalidatePlan(state, action.tripId),
         chats: { ...state.chats, [action.tripId]: action.row },
+        extractions,
+        // Whoever was acting as the host is now known by their chat name.
+        ...(renaming && state.identity === oldHost ? { identity: renaming } : {}),
       };
       return updateTrip(
         withChat,
         action.tripId,
-        (trip) => ({
-          ...trip,
-          participants: mergeParticipants(trip, action.row.chat.participants),
-        }),
+        (trip) => {
+          const renamed = renaming
+            ? trip.participants
+                .filter((p) => p.name !== renaming)
+                .map((p) => (p.role === "host" ? { ...p, name: renaming } : p))
+            : trip.participants;
+          return {
+            ...trip,
+            participants: mergeParticipants({ ...trip, participants: renamed }, action.row.chat.participants),
+          };
+        },
         now,
       );
     }
@@ -214,7 +237,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
 
     case "extraction/stored":
       return {
-        ...state,
+        ...invalidatePlan(state, action.tripId),
         extractions: {
           ...state.extractions,
           [action.tripId]: {
@@ -233,7 +256,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
       const row = state.extractions[action.tripId];
       if (!row || row.removed.includes(action.key)) return state;
       return {
-        ...state,
+        ...invalidatePlan(state, action.tripId),
         extractions: {
           ...state.extractions,
           [action.tripId]: { ...row, removed: [...row.removed, action.key] },
@@ -253,7 +276,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
         : [...row.result.profiles, { participant: action.participant, items: [action.item] }];
 
       return {
-        ...state,
+        ...invalidatePlan(state, action.tripId),
         extractions: {
           ...state.extractions,
           [action.tripId]: { ...row, result: { ...row.result, profiles } },
@@ -276,7 +299,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
     case "recommendations/stored":
       return {
         ...state,
-        recommendations: { ...state.recommendations, [action.tripId]: action.result },
+        recommendations: { ...state.recommendations, [action.tripId]: cleanRecommendations(action.result, state.extractions[action.tripId]?.result.mentionedPlaces) },
       };
 
     case "vote/cast": {

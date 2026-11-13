@@ -19,7 +19,7 @@ export function Input({ label, hint, error, id, className = "", ...rest }: Input
         id={inputId}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        className={`h-11 w-full rounded-[var(--radius-control)] border bg-paper px-3.5 text-body text-ink placeholder:text-muted-strong transition-colors duration-200 ${error ? "border-warn" : "border-line focus:border-accent"} ${className}`}
+        className={`h-12 w-full rounded-[var(--radius-control)] border bg-[color-mix(in_srgb,var(--color-ivory)_55%,var(--color-paper))] px-4 text-body text-ink placeholder:text-muted-strong transition-colors duration-200 ${error ? "border-warn" : "border-line focus:border-accent focus:bg-paper"} ${className}`}
         {...rest}
       />
       {error ? (

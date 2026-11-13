@@ -7,3 +7,10 @@ dist
 
 # TypeScript incremental build caches
 *.tsbuildinfo
+
+# Stray/local artifacts
+.next
+next-env.d.ts
+*.db
+*.db-shm
+*.db-wal

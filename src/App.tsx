@@ -15,7 +15,7 @@ import { Itinerary } from "./screens/Itinerary";
 import { TripShell } from "./screens/TripShell";
 import { Working } from "./screens/Working";
 import { useTrip, currentTrips, activeTrip, currentUserName, isHost } from "./state";
-import { compactProfile } from "./state/groupProfile";
+import { compactProfile, withoutRemovedItems } from "./state/groupProfile";
 import { extractPreferences } from "./ai/extraction";
 import { EXTRACTION_PROMPT_VERSION } from "./ai/prompts/extraction.v1";
 import { recommendPlaces } from "./ai/recommendation";
@@ -35,6 +35,8 @@ function todayPlus(days: number): string {
 
 export default function App() {
   const { state, dispatch } = useTrip();
+  const latestState = useRef(state);
+  latestState.current = state;
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,10 +65,12 @@ export default function App() {
       destination: trip.destination.name,
       chat: chat.chat,
     });
+    inFlight.current = null;
     setBusy(false);
+    if (latestState.current.chats[trip.id] !== chat) return;
 
     if (!outcome.ok) {
-      setError(`${outcome.reason}. The model is often busy on the free tier — try again.`);
+      setError(outcome.reason);
       return;
     }
     dispatch({
@@ -87,27 +91,37 @@ export default function App() {
     setBusy(true);
     setError(null);
 
-    const centre = { lat: dest.lat, lon: dest.lon };
-    const discovered = await discoverPlaces(
-      centre,
-      [{ names: extraction.result.mentionedPlaces, source: "chat" }],
-      dest.name,
-    );
+    try {
+      const centre = { lat: dest.lat, lon: dest.lon };
+      const discovered = await discoverPlaces(
+        centre,
+        [{ names: extraction.result.mentionedPlaces, source: "chat" }],
+        dest.name,
+      );
+      if (latestState.current.extractions[trip.id] !== extraction) return;
 
-    const outcome = await recommendPlaces({
-      destination: dest.name,
-      centre,
-      candidates: discovered.places,
-      groupProfile: compactProfile(extraction.result),
-      participants: trip.participants.map((p) => p.name),
-    });
-    setBusy(false);
-
-    if (!outcome.ok) {
-      setError(`${outcome.reason}. The model is often busy on the free tier — try again.`);
-      return;
+      const outcome = await recommendPlaces({
+        destination: dest.name,
+        centre,
+        candidates: discovered.places,
+        unresolvedPlaces: discovered.rejected,
+        groupProfile: compactProfile(extraction.result, extraction.removed),
+        participants: trip.participants.map((p) => p.name),
+      });
+      if (latestState.current.extractions[trip.id] !== extraction) return;
+      if (!outcome.ok) {
+        setError(outcome.reason);
+        return;
+      }
+      dispatch({ type: "recommendations/stored", tripId: trip.id, result: outcome.result });
+    } catch (err) {
+      if (latestState.current.extractions[trip.id] === extraction) {
+        setError(err instanceof Error ? err.message : "Places could not be loaded. Try again.");
+      }
+    } finally {
+      inFlight.current = null;
+      setBusy(false);
     }
-    dispatch({ type: "recommendations/stored", tripId: trip.id, result: outcome.result });
   }, [trip, state.extractions, dispatch]);
 
   /** Kick off the call for the current phase once, when its data is missing. */
@@ -159,7 +173,7 @@ export default function App() {
         const itinerary = await buildPlan({
           tripId: trip.id,
           participants: trip.participants.map((p) => p.name),
-          extraction: extraction.result,
+          extraction: withoutRemovedItems(extraction.result, extraction.removed),
           recommendations: recs,
           logistics,
           bookings,
@@ -193,7 +207,7 @@ export default function App() {
       const candidate = await buildPlan({
         tripId: trip.id,
         participants: trip.participants.map((p) => p.name),
-        extraction: extraction.result,
+        extraction: withoutRemovedItems(extraction.result, extraction.removed),
         recommendations: recs,
         logistics,
         bookings: state.bookings[trip.id] ?? [],
@@ -260,11 +274,12 @@ export default function App() {
         <Import
           trip={trip}
           existing={row ? { fileName: row.fileName, chat: row.chat } : undefined}
-          onImported={(fileName, chat) =>
+          onImported={(fileName, chat, hostAs) =>
             dispatch({
               type: "chat/imported",
               tripId: trip.id,
               row: { tripId: trip.id, fileName, importedAt: Date.now(), chat },
+              ...(hostAs ? { hostAs } : {}),
             })
           }
           onContinue={() => advance("import")}
@@ -277,6 +292,7 @@ export default function App() {
       if (!row) {
         return (
           <Working
+            trip={trip}
             stage="understand"
             title="Reading your chat"
             detail="Working out what everyone wants and what can't be moved."
@@ -341,6 +357,7 @@ export default function App() {
       if (!built) {
         return (
           <Working
+            trip={trip}
             stage="plan"
             title="Working out the plan"
             detail="Protecting what can't move, then fitting everything else around it."
@@ -391,6 +408,7 @@ export default function App() {
       if (!result && error) {
         return (
           <Working
+            trip={trip}
             stage="choose"
             title="Finding things to do"
             detail="Looking up real places around your destination and matching them to the group."

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Card, Input } from "../../components/primitives";
+import { Button, Card, Input, PlaceImage } from "../../components/primitives";
+import "./Logistics.css";
 import { CalendarDays, BedDouble, Car, Footprints, Bus, Wallet, Ticket, Lock, Plus, X } from "lucide-react";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
 import { datesBetween } from "../../optimizer/time";
@@ -45,15 +46,26 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
       <ScreenShell hasStickyBar>
         <JourneyProgress current="plan" />
 
-        <h1 className="mt-10 text-h1 font-bold tracking-[-0.022em]">The practical bits</h1>
+        <header className="logistics-header">
+        <div>
+        <p className="label-eyebrow">Make room for the good stuff</p>
+        <h1>The practical <em>bits.</em></h1>
         <p className="mt-2 max-w-[56ch] text-body text-muted-strong">
           {isHost
             ? "When you arrive, when you leave, and where you're staying. Everything gets planned around these."
             : `${hostName} is sorting these out. Here's what they've picked so far.`}
         </p>
+        </div>
+        <div className="logistics-destination">
+          <PlaceImage src={trip.imageUrl} alt={trip.destination.name} seed={trip.id} category="place" className="size-16 shrink-0 rounded-2xl" />
+          <div><p className="text-body font-medium">{trip.destination.name}</p><p className="mt-1 text-small text-muted-strong">{trip.participants.length} travellers · {trip.dateLabel}</p></div>
+        </div>
+        </header>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          <Card className="p-[var(--spacing-card)]">
+        <div className="logistics-workspace">
+        <div className="logistics-bento">
+          <Card className="logistics-dates p-[var(--spacing-card)]">
+            <p className="logistics-number" aria-hidden="true">01 / THE WINDOW</p>
             <h2 className="label-eyebrow inline-flex items-center gap-1.5">
               <CalendarDays strokeWidth={2} className="size-3.5" />
               Getting there and back
@@ -95,7 +107,8 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
             </p>
           </Card>
 
-          <Card className="p-[var(--spacing-card)]">
+          <Card className="logistics-stay p-[var(--spacing-card)]">
+            <p className="logistics-number" aria-hidden="true">02 / THE BASE</p>
             <h2 className="label-eyebrow inline-flex items-center gap-1.5">
               <BedDouble strokeWidth={2} className="size-3.5" />
               Where you&rsquo;re staying
@@ -117,10 +130,11 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
                 <button
                   key={t.id}
                   disabled={!isHost}
+                  aria-pressed={data.transport === t.id}
                   onClick={() => set("transport", t.id)}
                   className={`flex items-center justify-between rounded-[var(--radius-control)] border px-4 py-3 text-left transition-colors duration-150 ${
                     data.transport === t.id
-                      ? "border-accent bg-sage/40"
+                      ? "border-accent bg-lime/40"
                       : "border-line hover:border-accent"
                   }`}
                 >
@@ -134,7 +148,8 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
             </div>
           </Card>
 
-          <Card className="p-[var(--spacing-card)]">
+          <Card className="logistics-budget p-[var(--spacing-card)]">
+            <p className="logistics-number" aria-hidden="true">03 / THE BUDGET</p>
             <h2 className="label-eyebrow inline-flex items-center gap-1.5">
               <Wallet strokeWidth={2} className="size-3.5" />
               Budget each
@@ -148,10 +163,11 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
                 <button
                   key={b}
                   disabled={!isHost}
+                  aria-pressed={data.budgetPerPersonInr === b}
                   onClick={() => set("budgetPerPersonInr", b)}
                   className={`rounded-full px-4 py-2 text-body transition-colors duration-150 ${
                     data.budgetPerPersonInr === b
-                      ? "bg-forest text-paper"
+                      ? "bg-ink text-paper"
                       : "border border-line text-muted-strong hover:border-accent"
                   }`}
                 >
@@ -161,7 +177,8 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
             </div>
           </Card>
 
-          <Card className="p-[var(--spacing-card)]">
+          <Card className="logistics-bookings p-[var(--spacing-card)]">
+            <p className="logistics-number" aria-hidden="true">04 / THE NON-NEGOTIABLES</p>
             <h2 className="label-eyebrow inline-flex items-center gap-1.5">
               <Ticket strokeWidth={2} className="size-3.5" />
               Already booked
@@ -222,6 +239,20 @@ export function Logistics({ trip, initial, bookings, isHost, hostName, onGenerat
             </Button>
             )}
           </Card>
+        </div>
+        <aside className="logistics-summary" aria-label="Your trip at a glance">
+          <span className="logistics-summary-icon" aria-hidden="true"><CalendarDays className="size-6" strokeWidth={1.5} /></span>
+          <p className="label-eyebrow">Your trip at a glance</p>
+          <h2>{days.length}<span> {days.length === 1 ? "day" : "days"} of possibility</span></h2>
+          <dl>
+            <div><dt>Arrive</dt><dd>{data.arrivalDate || "Choose a date"}<br />{data.arrivalTime || "Choose a time"}</dd></div>
+            <div><dt>Head home</dt><dd>{data.departureDate || "Choose a date"}<br />{data.departureTime || "Choose a time"}</dd></div>
+            <div><dt>Getting around</dt><dd>{TRANSPORT.find((t) => t.id === data.transport)?.label}</dd></div>
+            <div><dt>Budget per person</dt><dd>₹{data.budgetPerPersonInr.toLocaleString("en-IN")}</dd></div>
+            <div><dt>Fixed bookings</dt><dd>{list.length}</dd></div>
+          </dl>
+          <p className="mt-6 text-small">{valid ? "The essentials are in. Your plan will work around these details." : "Add your travel times and base to give the plan a starting point."}</p>
+        </aside>
         </div>
       </ScreenShell>
 

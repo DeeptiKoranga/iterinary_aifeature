@@ -139,6 +139,15 @@ describe("itemKey", () => {
 });
 
 describe("compactProfile", () => {
+  it("does not reuse the extracted group budget after its preference is removed", () => {
+    const profile = compactProfile(SAMPLE, ["Aman|budget|₹4,000 each"]) as { budgetPerPersonInr: number | null };
+    expect(profile.budgetPerPersonInr).toBeNull();
+  });
+  it("excludes preferences removed during review from personalization", () => {
+    const profile = compactProfile(SAMPLE, ["Kiran|avoidance|adventure activities like ziplining"]);
+    expect(JSON.stringify(profile)).not.toContain("ziplining");
+    expect(JSON.stringify(profile)).toContain("Remote work on Friday");
+  });
   it("carries hard constraints and must-dos through to Task 2", () => {
     const p = compactProfile(SAMPLE) as Record<string, unknown[]>;
     expect(p["hardConstraints"]).toHaveLength(3);

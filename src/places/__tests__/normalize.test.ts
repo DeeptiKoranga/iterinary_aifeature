@@ -106,3 +106,30 @@ describe("isUsablePlace — honorifics", () => {
     expect(isUsablePlace(raw(name))).toBe(true);
   });
 });
+
+
+describe("category correction", () => {
+  it.each([
+    ["Dudhsagar Falls", ["natural.water"], "cafe", "place"],
+    ["Chapora Fort", [], "cafe", "place"],
+    ["River Cruise", [], "place", "activity"],
+    ["Beach Cafe", ["catering.cafe"], "place", "cafe"],
+    ["Landour Bakehouse", [], "place", "cafe"],
+    ["Old Quarter", ["tourism.attraction"], "cafe", "place"],
+  ] as const)("classifies %s from evidence rather than its search bucket", (name, tags, fallback, expected) => {
+    expect(normalise({ ...raw(name), categories: [...tags] }, fallback, "chat").category).toBe(expected);
+  });
+});
+
+describe("nearby duplicates", () => {
+  it("merges coordinate drift and accents while keeping the chat identity", () => {
+    const category = normalise(raw("Cafe Coffee Day"), "cafe", "category");
+    const chat = normalise(raw("Caf\u00e9 Coffee Day", 30.4601), "cafe", "chat");
+    expect(mergePlaces([category], [chat])).toEqual([chat]);
+  });
+  it("keeps separate branches with the same name", () => {
+    const a = normalise(raw("Cafe Coffee Day"), "cafe", "category");
+    const b = normalise(raw("Cafe Coffee Day", 30.47), "cafe", "category");
+    expect(mergePlaces([a, b])).toHaveLength(2);
+  });
+});
