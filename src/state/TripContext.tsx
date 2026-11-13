@@ -78,7 +78,7 @@ export function TripProvider({ children, repo = tripRepo }: TripProviderProps) {
         repo.save({
           trips: state.trips,
           tripOrder: state.tripOrder,
-          role: state.role,
+          identity: state.identity,
           chats: state.chats,
           extractions: state.extractions,
           plans: buildPlanRows(state),
@@ -87,7 +87,7 @@ export function TripProvider({ children, repo = tripRepo }: TripProviderProps) {
       .catch((err: unknown) => {
         console.error("Failed to persist trip state", err);
       });
-  }, [state.hydrated, state.trips, state.tripOrder, state.role, state.chats, state.extractions, state.recommendations, state.votes, state.mustDos, state.logistics, state.bookings, state.itineraries, repo]);
+  }, [state.hydrated, state.trips, state.tripOrder, state.identity, state.chats, state.extractions, state.recommendations, state.votes, state.mustDos, state.logistics, state.bookings, state.itineraries, repo]);
 
   return <TripContext.Provider value={{ state, dispatch }}>{children}</TripContext.Provider>;
 }

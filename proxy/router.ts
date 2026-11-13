@@ -1,5 +1,6 @@
 import { handleGeocode, handlePlaces, handleResolve, handleMatrix } from "./places";
 import { handleAi, type AiRequest } from "./ai";
+import { handlePhotos } from "./photos";
 import { json } from "./_shared/secrets";
 
 /**
@@ -69,6 +70,15 @@ export async function route(req: Request): Promise<Response> {
           )
         : [];
       return await handleMatrix(nodes, typeof body.mode === "string" ? body.mode : "cab");
+    }
+
+    if (path === "/photos" && req.method === "POST") {
+      const body = (await req.json()) as { names?: unknown };
+      const names = Array.isArray(body.names)
+        ? body.names.filter((n): n is string => typeof n === "string")
+        : [];
+      if (names.length === 0) return json({ ok: false, reason: "names are required" }, 400);
+      return await handlePhotos(names);
     }
 
     if (path === "/ai" && req.method === "POST") {

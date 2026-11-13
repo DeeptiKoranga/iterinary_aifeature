@@ -7,6 +7,9 @@ import { TRANSPORT_RATE_INR_PER_KM } from "../types/logistics";
 import type { CandidateActivity, OptimizerInput } from "./types";
 import type { Itinerary, ItineraryDay, ScheduledItem } from "../types/itinerary";
 
+/** More than this in a day stops being a holiday and starts being a march. */
+const MAX_PER_DAY = 4;
+
 const DAY_START = toMinutes("08:30");
 const DAY_END = toMinutes("20:30");
 const LUNCH_START = toMinutes("13:00");
@@ -81,6 +84,14 @@ export function buildItinerary(input: OptimizerInput): Itinerary {
         ),
       );
 
+    /** Spread what is left over the days that remain, rather than filling
+     *  each day to capacity in turn. Seven activities over three days is
+     *  3/2/2, not 4/3/0 — a trip whose last day is empty is not optimised,
+     *  it is merely feasible. */
+    const unplaced = feasible.filter((a) => !placed.has(a.place.id)).length;
+    const daysLeft = dates.length - index;
+    const target = Math.max(1, Math.min(MAX_PER_DAY, Math.ceil(unplaced / Math.max(1, daysLeft))));
+
     const day = buildDay({
       date,
       dayNumber: index + 1,
@@ -93,6 +104,7 @@ export function buildItinerary(input: OptimizerInput): Itinerary {
       maxTravelMin,
       rng,
       placed,
+      target,
     });
 
     days.push(day);
@@ -141,11 +153,13 @@ interface DayArgs {
   maxTravelMin: number;
   rng: () => number;
   placed: Set<string>;
+  /** How many activities this day should aim for. */
+  target: number;
 }
 
 /** Stage 2 — fit the day. Fixed bookings are placed first and never moved. */
 function buildDay(args: DayArgs): ItineraryDay {
-  const { date, dayNumber, dayStart, dayEnd, pool, input, windows, homeId, maxTravelMin, placed } =
+  const { date, dayNumber, dayStart, dayEnd, pool, input, windows, homeId, maxTravelMin, placed, target } =
     args;
   const { participants, matrix, logistics, fixedBookings, locked } = input;
 
@@ -201,7 +215,7 @@ function buildDay(args: DayArgs): ItineraryDay {
   let budgetUsed = 0;
   for (const activity of lockedFirst) {
     if (placed.has(activity.place.id)) continue;
-    if (chosen.length >= 4) break;
+    if (chosen.length >= target) break;
 
     const isLocked = locked.includes(activity.place.id);
     if (!isLocked && budgetUsed + activity.estCostInr > budget * 1.15) continue;
@@ -435,4 +449,4 @@ function summarise(
   };
 }
 
-export { DAY_START, DAY_END };
+export { DAY_START, DAY_END, MAX_PER_DAY };

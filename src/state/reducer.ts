@@ -3,7 +3,7 @@ import type { Trip } from "../types/domain";
 
 export const initialState: AppState = {
   hydrated: false,
-  role: "host",
+  identity: null,
   view: { kind: "dashboard" },
   trips: {},
   tripOrder: [],
@@ -70,7 +70,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
         hydrated: true,
         trips: action.trips,
         tripOrder: action.tripOrder,
-        role: action.role,
+        identity: action.identity,
         chats: action.chats,
         extractions: action.extractions,
         recommendations: Object.fromEntries(
@@ -98,8 +98,8 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
         ),
       };
 
-    case "role/toggled":
-      return { ...state, role: state.role === "host" ? "member" : "host" };
+    case "identity/set":
+      return { ...state, identity: action.name.trim() || null };
 
     case "view/dashboard":
       return { ...state, view: { kind: "dashboard" } };
@@ -248,7 +248,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
       };
 
     case "vote/cast": {
-      const key = `${action.tripId}|${action.placeId}`;
+      const key = `${action.tripId}|${action.placeId}|${action.person}`;
       // Casting the same vote again clears it, so a misclick is undoable.
       const next = state.votes[key] === action.vote ? undefined : action.vote;
       const votes = { ...state.votes };
@@ -258,7 +258,7 @@ export function applyAction(state: AppState, action: Action, now: number): AppSt
     }
 
     case "mustDo/toggled": {
-      const key = `${action.tripId}|${action.placeId}`;
+      const key = `${action.tripId}|${action.placeId}|${action.person}`;
       return {
         ...state,
         mustDos: state.mustDos.includes(key)

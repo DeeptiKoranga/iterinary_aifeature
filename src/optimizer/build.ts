@@ -9,6 +9,7 @@ import type { Logistics, FixedBooking } from "../types/logistics";
 import type { Itinerary } from "../types/itinerary";
 import type { CandidateActivity, HardConstraint, OptimizerParticipant } from "./types";
 import type { Vote } from "../state/types";
+import { tallyFor } from "../state/votes";
 
 /** Turns everything the app has gathered into optimizer input, then runs it.
  *  This is the only place extraction output is translated into constraints,
@@ -26,13 +27,13 @@ export async function buildPlan(args: {
   seed?: number;
 }): Promise<Itinerary> {
   const shortlist = args.recommendations.recommendations.filter(
-    (r) => args.votes[`${args.tripId}|${r.place.id}`] === "in",
+    (r) => tallyFor(args.votes, args.tripId, r.place.id).in.length > 0,
   );
   const pool = shortlist.length > 0 ? shortlist : args.recommendations.recommendations.slice(0, 10);
 
   const activities: CandidateActivity[] = pool.map((r) => {
     const defaults = CATEGORY_DEFAULTS[r.place.category] ?? CATEGORY_DEFAULTS["place"]!;
-    const key = `${args.tripId}|${r.place.id}`;
+    const tally = tallyFor(args.votes, args.tripId, r.place.id);
     return {
       place: r.place,
       durationMin: defaults.durationMin,
@@ -42,9 +43,12 @@ export async function buildPlan(args: {
         ...(r.place.rawCategories ?? []),
         ...r.reason.toLowerCase().split(/\W+/).filter((w) => w.length > 3),
       ],
-      votesIn: args.votes[key] === "in" ? args.participants : [],
-      votesMaybe: args.votes[key] === "maybe" ? args.participants : [],
-      mustDoBy: args.mustDoKeys.includes(key) ? [args.participants[0] ?? ""] : [],
+      // Real counts now, rather than treating one tap as the whole group.
+      votesIn: tally.in,
+      votesMaybe: tally.maybe,
+      mustDoBy: args.participants.filter((p) =>
+        args.mustDoKeys.includes(`${args.tripId}|${r.place.id}|${p}`),
+      ),
     };
   });
 

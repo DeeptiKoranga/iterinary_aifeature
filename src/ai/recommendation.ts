@@ -13,6 +13,7 @@ import { makePseudonymiser, encodeMessages, type Pseudonymiser } from "./pseudon
 import { aiCacheKey } from "./cache";
 import { record } from "./telemetry";
 import { isUsablePlace, normalise } from "../places/normalize";
+import { withPhotos } from "../places/photos";
 import { resolveNames } from "../places/client";
 import type { Place } from "../types/place";
 
@@ -114,6 +115,19 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
 
   const verified = await verifyRecommendations(parsed.data, opts, pseudo);
 
+  /** Photographs are fetched once, here, rather than per card on render:
+   *  Wikimedia rate-limits hard, and a card must never wait on a network
+   *  call to draw. Places without one fall back to their placeholder. */
+  const withPictures = await withPhotos(verified.recommendations.map((r) => r.place));
+  const photoById = new Map(withPictures.map((p) => [p.id, p]));
+  const illustrated = {
+    ...verified,
+    recommendations: verified.recommendations.map((r) => ({
+      ...r,
+      place: photoById.get(r.place.id) ?? r.place,
+    })),
+  };
+
   record({
     task: "recommend",
     outcome: "success",
@@ -123,8 +137,8 @@ export async function recommendPlaces(opts: RecommendOptions): Promise<Recommend
     ...(body.usage?.["outputTokens"] !== undefined ? { outputTokens: body.usage["outputTokens"] } : {}),
   });
 
-  await opts.cache?.put(key, verified);
-  return { ok: true, result: verified, fromCache: false };
+  await opts.cache?.put(key, illustrated);
+  return { ok: true, result: illustrated, fromCache: false };
 }
 
 /**
@@ -162,12 +176,35 @@ export async function verifyRecommendations(
     });
   }
 
+  /**
+   * A candidate the model did not rank is still a real, verified place.
+   *
+   * Asking the model to both rank and suggest made it less thorough at
+   * ranking — a run returned 9 entries for 20 candidates, and the missing 11
+   * simply vanished from the screen. Verification already proved they exist,
+   * so they are kept with no score rather than dropped: the group can still
+   * vote for them, they just sort below the ranked ones.
+   */
+  const ranked = new Set(result.ranked.map((r) => r.placeId));
+  const unranked: string[] = [];
+  for (const place of opts.candidates) {
+    if (ranked.has(place.id)) continue;
+    unranked.push(place.name);
+    recommendations.push({
+      place,
+      matchPercent: 0,
+      reason: "",
+      bestFor: [],
+      flags: [],
+    });
+  }
+
   const suggestions = result.suggested.filter(
     (s) => !byId.has(s.name) && !opts.candidates.some((c) => c.name.toLowerCase() === s.name.toLowerCase()),
   );
 
   if (suggestions.length === 0) {
-    return { recommendations, unknownIds, rejectedSuggestions: [] };
+    return { recommendations, unknownIds, rejectedSuggestions: [], unranked };
   }
 
   let resolved: Awaited<ReturnType<typeof resolveNames>>;
@@ -178,32 +215,31 @@ export async function verifyRecommendations(
     return {
       recommendations,
       unknownIds,
+      unranked,
       rejectedSuggestions: suggestions.map((s) => ({ name: s.name, reason: "lookup failed" })),
     };
   }
 
-  const whyByName = new Map(suggestions.map((s) => [s.name.toLowerCase(), s.why]));
+  const byName = new Map(suggestions.map((s) => [s.name.toLowerCase(), s]));
 
   for (const raw of resolved.places) {
     if (!isUsablePlace(raw)) continue;
-    const place = normalise(raw, "place", "proposed");
-    if (byId.has(place.id)) continue;
-
     // Match back by the name that was asked for: the resolved name often
     // differs from the query.
-    const why =
-      whyByName.get((raw.query ?? "").toLowerCase()) ??
-      whyByName.get(raw.name.toLowerCase()) ??
-      "";
+    const suggestion =
+      byName.get((raw.query ?? "").toLowerCase()) ?? byName.get(raw.name.toLowerCase());
+
+    const place = normalise(raw, suggestion?.kind ?? "place", "proposed");
+    if (byId.has(place.id)) continue;
 
     recommendations.push({
       place,
       matchPercent: 0,
-      reason: pseudo.decodeText(why),
+      reason: pseudo.decodeText(suggestion?.why ?? ""),
       bestFor: [],
       flags: [],
     });
   }
 
-  return { recommendations, unknownIds, rejectedSuggestions: resolved.rejected };
+  return { recommendations, unknownIds, unranked, rejectedSuggestions: resolved.rejected };
 }

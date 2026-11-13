@@ -48,6 +48,14 @@ export function nextPhase(phase: TripPhase): TripPhase | null {
   return i >= 0 && i < PHASE_ORDER.length - 1 ? (PHASE_ORDER[i + 1] ?? null) : null;
 }
 
+/** The phase before this one, or null at the start. Going back is allowed
+ *  everywhere: a group that has voted may still want to change a preference,
+ *  and work already done is kept rather than discarded. */
+export function previousPhase(phase: TripPhase): TripPhase | null {
+  const i = PHASE_ORDER.indexOf(phase);
+  return i > 0 ? (PHASE_ORDER[i - 1] ?? null) : null;
+}
+
 export const PHASE_LABELS: Record<TripPhase, string> = {
   invite: "Invite the group",
   brainstorm: "Brainstorm in WhatsApp",

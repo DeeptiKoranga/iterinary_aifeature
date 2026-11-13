@@ -1,19 +1,29 @@
 import { useState } from "react";
-import { Button, Card, Pill, Avatar } from "../../components/primitives";
+import { MessageCircle, Check, Clock } from "lucide-react";
+import { Button, Card } from "../../components/primitives";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
+import { BrainstormHero } from "./BrainstormHero";
 import type { Trip } from "../../types/domain";
 
-const PROMPTS = ["Places", "Things to do", "Budget", "Food", "Work hours", "How much walking"];
+const PROMPTS = [
+  "Places you'd like to see",
+  "Things you'd like to do",
+  "What you'd rather spend",
+  "Food that matters to you",
+  "Hours you can't move",
+  "How much walking is fine",
+];
 
 interface BrainstormProps {
   trip: Trip;
   isHost: boolean;
+  hostName: string;
   onFinish: () => void;
 }
 
 /** A holding screen while the group talks in WhatsApp. JOVI deliberately has
  *  no chat of its own — people are already talking somewhere. */
-export function Brainstorm({ trip, isHost, onFinish }: BrainstormProps) {
+export function Brainstorm({ trip, isHost, hostName, onFinish }: BrainstormProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -21,56 +31,66 @@ export function Brainstorm({ trip, isHost, onFinish }: BrainstormProps) {
       <ScreenShell hasStickyBar>
         <JourneyProgress current="gather" />
 
-        <h1 className="mt-10 text-h1 font-bold tracking-[-0.022em]">Talk it over</h1>
-        <p className="mt-2 max-w-[56ch] text-body text-muted-strong">
-          Head to your WhatsApp group and throw ideas around. When everyone has had their say,
-          bring the chat back here.
-        </p>
+        <div className="mt-8">
+          <BrainstormHero
+            people={trip.participants}
+            imageUrl={trip.imageUrl}
+            destination={trip.destination.name}
+          />
+        </div>
 
-        <Card className="mt-7 p-[var(--spacing-card)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-3">
-              <span className="flex -space-x-2">
-                {trip.participants.map((p) => (
-                  <Avatar key={p.id} name={p.name} ringed />
-                ))}
-              </span>
-              <span className="text-body text-ink">{trip.participants.length} talking</span>
-            </span>
-            <Pill tone="live" live>
-              Brainstorming
-            </Pill>
-          </div>
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div>
+            <h1 className="text-h1 font-bold tracking-[-0.022em]">Talk it over</h1>
+            <p className="mt-2 max-w-[52ch] text-body text-muted-strong">
+              Head to your WhatsApp group and throw ideas around. Nothing here is listening —
+              when you&rsquo;re done, you&rsquo;ll bring the chat back yourself.
+            </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {PROMPTS.map((p) => (
-              <span
-                key={p}
-                className="rounded-full bg-sage px-3 py-1.5 text-small text-forest"
+            {trip.whatsappLink && (
+              <Button
+                className="mt-6"
+                onClick={() => window.open(trip.whatsappLink, "_blank", "noopener,noreferrer")}
               >
-                {p}
-              </span>
-            ))}
+                <MessageCircle strokeWidth={2} className="size-4" />
+                Open the group
+              </Button>
+            )}
           </div>
-          <p className="mt-3 text-small text-muted-strong">
-            Worth covering, so JOVI has something to work with.
-          </p>
 
-          {trip.whatsappLink && (
-            <Button
-              className="mt-5"
-              onClick={() => window.open(trip.whatsappLink, "_blank", "noopener,noreferrer")}
-            >
-              Open the group
-            </Button>
-          )}
-        </Card>
+          <Card className="p-[var(--spacing-card)]">
+            <h2 className="label-eyebrow">Worth covering</h2>
+            <p className="mt-2 text-small text-muted-strong">
+              The more of these come up, the better the plan JOVI can build.
+            </p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {PROMPTS.map((prompt) => (
+                <li
+                  key={prompt}
+                  className="rounded-full border border-line bg-ivory px-3 py-1.5 text-small text-ink"
+                >
+                  {prompt}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
       </ScreenShell>
 
       <StickyActionBar
         summary={
-          <p className="text-small text-muted-strong">
-            {isHost ? "Finish when everyone has had a say" : `Waiting for the host to finish`}
+          <p className="inline-flex items-center gap-2 text-small text-muted-strong">
+            {isHost ? (
+              <>
+                <Check strokeWidth={2} className="size-3.5" />
+                Finish when everyone has had a say
+              </>
+            ) : (
+              <>
+                <Clock strokeWidth={2} className="size-3.5" />
+                {hostName} says when the group is done
+              </>
+            )}
           </p>
         }
       >
@@ -89,7 +109,7 @@ export function Brainstorm({ trip, isHost, onFinish }: BrainstormProps) {
           )
         ) : (
           <Button fullWidth disabled>
-            Waiting for the host
+            Waiting for {hostName}
           </Button>
         )}
       </StickyActionBar>

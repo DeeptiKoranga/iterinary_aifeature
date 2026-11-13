@@ -13,7 +13,7 @@ import { Logistics } from "./screens/Logistics";
 import { Itinerary } from "./screens/Itinerary";
 import { TripShell } from "./screens/TripShell";
 import { Working } from "./screens/Working";
-import { useTrip, currentTrips, activeTrip, currentUserName } from "./state";
+import { useTrip, currentTrips, activeTrip, currentUserName, isHost } from "./state";
 import { compactProfile } from "./state/groupProfile";
 import { extractPreferences } from "./ai/extraction";
 import { EXTRACTION_PROMPT_VERSION } from "./ai/prompts/extraction.v1";
@@ -21,7 +21,7 @@ import { recommendPlaces } from "./ai/recommendation";
 import { discoverPlaces } from "./places/discover";
 import { buildPlan } from "./optimizer/build";
 import { diffPlans, type PlanDiff } from "./optimizer/costs";
-import { hasCoordinates, nextPhase } from "./types/domain";
+import { hasCoordinates, nextPhase, previousPhase, PHASE_LABELS } from "./types/domain";
 import type { FixedBooking, Logistics as LogisticsData } from "./types/logistics";
 import type { Itinerary as ItineraryType } from "./types/itinerary";
 import type { Vote } from "./state/types";
@@ -47,7 +47,7 @@ export default function App() {
   const inFlight = useRef<string | null>(null);
 
   const trip = activeTrip(state);
-  const userName = currentUserName(state);
+  const userName = currentUserName(state, trip);
   const tripId = trip?.id ?? null;
 
   const runExtraction = useCallback(async () => {
@@ -208,6 +208,12 @@ export default function App() {
     }
   }, [trip, state, locked]);
 
+  const goBack = useCallback(() => {
+    if (!trip) return;
+    const prev = previousPhase(trip.phase);
+    if (prev) dispatch({ type: "trip/phaseSet", tripId: trip.id, phase: prev });
+  }, [trip, dispatch]);
+
   const advance = useCallback(
     (from: Parameters<typeof nextPhase>[0]) => {
       if (!trip) return;
@@ -239,7 +245,8 @@ export default function App() {
       return (
         <Brainstorm
           trip={trip}
-          isHost={state.role === "host"}
+          isHost={isHost(state, trip)}
+          hostName={trip.participants.find((p) => p.role === "host")?.name ?? "the host"}
           onFinish={() => advance("brainstorm")}
         />
       );
@@ -308,6 +315,8 @@ export default function App() {
       return (
         <Logistics
           trip={trip}
+          isHost={isHost(state, trip)}
+          hostName={trip.participants.find((p) => p.role === "host")?.name ?? "the host"}
           bookings={state.bookings[trip.id] ?? []}
           initial={
             existing ?? {
@@ -346,6 +355,8 @@ export default function App() {
           trip={trip}
           itinerary={built}
           currentUser={userName}
+          isHost={isHost(state, trip)}
+          hostName={trip.participants.find((p) => p.role === "host")?.name ?? "The host"}
           budgetPerPersonInr={state.logistics[trip.id]?.budgetPerPersonInr ?? null}
           home={
             state.logistics[trip.id]?.accommodation
@@ -375,7 +386,7 @@ export default function App() {
 
     if (trip.phase === "recommendations") {
       const result = state.recommendations[trip.id];
-      if (!result) {
+      if (!result && error) {
         return (
           <Working
             stage="choose"
@@ -392,14 +403,16 @@ export default function App() {
       return (
         <Recommendations
           trip={trip}
-          result={result}
+          currentUser={userName}
+          loading={!result}
+          result={result ?? { recommendations: [], unknownIds: [], rejectedSuggestions: [] }}
           votes={state.votes}
           mustDos={state.mustDos}
           onVote={(placeId, vote: Vote) =>
-            dispatch({ type: "vote/cast", tripId: trip.id, placeId, vote })
+            dispatch({ type: "vote/cast", tripId: trip.id, placeId, person: userName, vote })
           }
           onToggleMustDo={(placeId) =>
-            dispatch({ type: "mustDo/toggled", tripId: trip.id, placeId })
+            dispatch({ type: "mustDo/toggled", tripId: trip.id, placeId, person: userName })
           }
           onContinue={() => advance("recommendations")}
         />
@@ -417,9 +430,13 @@ export default function App() {
   return (
     <>
       <AppHeader
-        role={state.role}
-        onToggleRole={() => dispatch({ type: "role/toggled" })}
+        identity={userName}
+        people={trip?.participants ?? []}
+        onChangeIdentity={(name) => dispatch({ type: "identity/set", name })}
         onHome={() => dispatch({ type: "view/dashboard" })}
+        {...(trip && previousPhase(trip.phase)
+          ? { onBack: goBack, backLabel: PHASE_LABELS[previousPhase(trip.phase)!] }
+          : {})}
       />
 
       {!state.hydrated ? (
@@ -430,6 +447,9 @@ export default function App() {
         <Join
           trip={state.trips[joiningTripId] ?? null}
           onJoin={(name) => {
+            // Following an invite link is how you say who you are on this
+            // device — the nearest thing to signing in, without a password.
+            dispatch({ type: "identity/set", name });
             dispatch({ type: "trip/participantAdded", tripId: joiningTripId, name });
             dispatch({ type: "view/trip", tripId: joiningTripId });
             clearJoin();
@@ -455,6 +475,8 @@ export default function App() {
         hostName={userName}
         onClose={() => setCreating(false)}
         onCreate={(t) => {
+          const host = t.participants.find((p) => p.role === "host");
+          if (host) dispatch({ type: "identity/set", name: host.name });
           dispatch({ type: "trip/created", trip: t });
           setCreating(false);
         }}

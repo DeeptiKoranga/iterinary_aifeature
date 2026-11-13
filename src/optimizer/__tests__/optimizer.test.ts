@@ -267,3 +267,44 @@ describe("the plan it produces", () => {
     expect(it0.summary.topVotedCovered).toBeLessThanOrEqual(it0.summary.topVotedTotal);
   });
 });
+
+describe("spreading across the trip", () => {
+  /** Seven activities over three days used to come out 4/3/0: each day was
+   *  filled to capacity in turn, so the last day was left empty. */
+  const manyActivities: CandidateActivity[] = [
+    ...ACTIVITIES,
+    activity("camels-back", "Camels Back Road", 30.4585, 78.0702),
+    activity("gun-hill", "Gun Hill", 30.4568, 78.0689),
+  ];
+
+  const spread = buildItinerary(makeInput({ activities: manyActivities }));
+
+  it("puts something on every day", () => {
+    for (const day of spread.days) {
+      const count = day.items.filter((i) => i.kind === "activity").length;
+      expect(`day ${day.dayNumber}: ${count}`).not.toBe(`day ${day.dayNumber}: 0`);
+    }
+  });
+
+  it("balances the days rather than front-loading", () => {
+    const counts = spread.days.map((d) => d.items.filter((i) => i.kind === "activity").length);
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+  });
+
+  it("still never exceeds a sensible day", () => {
+    for (const day of spread.days) {
+      expect(day.items.filter((i) => i.kind === "activity").length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("leaves a short trip alone rather than padding it", () => {
+    const oneDay = buildItinerary(
+      makeInput({
+        activities: ACTIVITIES.slice(0, 2),
+        logistics: { ...makeInput().logistics, departureDate: "2026-07-10", departureTime: "20:00" },
+      }),
+    );
+    expect(oneDay.days).toHaveLength(1);
+    expect(oneDay.days[0]!.items.filter((i) => i.kind === "activity").length).toBeGreaterThan(0);
+  });
+});

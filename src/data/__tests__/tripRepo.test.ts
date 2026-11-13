@@ -32,14 +32,14 @@ describe("tripRepo", () => {
     const loaded = await repo.load();
     expect(loaded.trips).toEqual({});
     expect(loaded.tripOrder).toEqual([]);
-    expect(loaded.role).toBe("host");
+    expect(loaded.identity).toBeNull();
   });
 
   it("round-trips trips, order and role", async () => {
     await repo.save({
       trips: { a: makeTrip("a"), b: makeTrip("b") },
       tripOrder: ["b", "a"],
-      role: "member",
+      identity: "Kiran",
       chats: {},
       extractions: {},
       plans: {},
@@ -48,12 +48,12 @@ describe("tripRepo", () => {
     const loaded = await repo.load();
     expect(Object.keys(loaded.trips).sort()).toEqual(["a", "b"]);
     expect(loaded.tripOrder).toEqual(["b", "a"]);
-    expect(loaded.role).toBe("member");
+    expect(loaded.identity).toBe("Kiran");
     expect(loaded.trips["a"]?.destination.lat).toBeCloseTo(15.4909);
   });
 
   it("appends trips missing from a stale order instead of losing them", async () => {
-    await repo.save({ trips: { a: makeTrip("a", 100) }, tripOrder: ["a"], role: "host", chats: {}, extractions: {}, plans: {} });
+    await repo.save({ trips: { a: makeTrip("a", 100) }, tripOrder: ["a"], identity: "Aman", chats: {}, extractions: {}, plans: {} });
     // Simulate an interrupted write: trip stored, order not updated.
     await db.trips.put(makeTrip("b", 500));
 
@@ -65,22 +65,22 @@ describe("tripRepo", () => {
     await repo.save({
       trips: { a: makeTrip("a"), b: makeTrip("b") },
       tripOrder: ["a", "b"],
-      role: "host",
+      identity: "Aman",
       chats: {},
       extractions: {},
       plans: {},
     });
-    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], role: "host", chats: {}, extractions: {}, plans: {} });
+    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], identity: "Aman", chats: {}, extractions: {}, plans: {} });
 
     const loaded = await repo.load();
     expect(Object.keys(loaded.trips)).toEqual(["a"]);
   });
 
-  it("falls back to host when the stored role is not a role", async () => {
-    await repo.save({ trips: {}, tripOrder: [], role: "member", chats: {}, extractions: {}, plans: {} });
-    await db.meta.put({ key: "role", value: "administrator" });
+  it("ignores a stored identity that is not a usable name", async () => {
+    await repo.save({ trips: {}, tripOrder: [], identity: "Kiran", chats: {}, extractions: {}, plans: {} });
+    await db.meta.put({ key: "identity", value: "   " });
 
-    expect((await repo.load()).role).toBe("host");
+    expect((await repo.load()).identity).toBeNull();
   });
 });
 
@@ -100,7 +100,7 @@ describe("tripRepo — chats (schema v2)", () => {
   };
 
   it("round-trips an imported chat alongside its trip", async () => {
-    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], role: "host", chats: { a: row }, extractions: {}, plans: {} });
+    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], identity: "Aman", chats: { a: row }, extractions: {}, plans: {} });
 
     const loaded = await repo.load();
     expect(loaded.chats["a"]?.fileName).toBe("chat.txt");
@@ -109,8 +109,8 @@ describe("tripRepo — chats (schema v2)", () => {
   });
 
   it("removes a chat that is no longer in state", async () => {
-    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], role: "host", chats: { a: row }, extractions: {}, plans: {} });
-    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], role: "host", chats: {}, extractions: {}, plans: {} });
+    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], identity: "Aman", chats: { a: row }, extractions: {}, plans: {} });
+    await repo.save({ trips: { a: makeTrip("a") }, tripOrder: ["a"], identity: "Aman", chats: {}, extractions: {}, plans: {} });
 
     expect((await repo.load()).chats).toEqual({});
   });
@@ -119,7 +119,7 @@ describe("tripRepo — chats (schema v2)", () => {
 describe("tripRepo — a missing slice must not lose everything", () => {
   it("saves the trips it has even when a newer slice is absent", async () => {
     // Shape a stale caller might pass after an upgrade.
-    const partial = { trips: { a: makeTrip("a") }, tripOrder: ["a"], role: "host" as const };
+    const partial = { trips: { a: makeTrip("a") }, tripOrder: ["a"], identity: "Aman" };
     await repo.save(partial as never);
 
     const loaded = await repo.load();

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Pill, Tabs, Avatar } from "../../components/primitives";
+import { Button, Card, Pill, Tabs, Avatar, EmptyState } from "../../components/primitives";
+import { Lock, Star, Users, Split, Wallet, CheckCircle2, MessageSquareOff } from "lucide-react";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
 import { PreferenceCard } from "./PreferenceCard";
 import { AddPreference } from "./AddPreference";
@@ -106,12 +107,13 @@ export function Preferences({
             </div>
 
             {mine.length === 0 ? (
-              <Card className="mt-4 p-[var(--spacing-card)]">
-                <p className="text-body text-ink">Nothing found for you in the chat.</p>
-                <p className="mt-1 text-small text-muted-strong">
-                  Add what matters to you below.
-                </p>
-              </Card>
+              <div className="mt-4">
+                <EmptyState
+                  icon={MessageSquareOff}
+                  title="Nothing found for you"
+                  detail="You may not have said much in the chat. Add what matters to you below."
+                />
+              </div>
             ) : (
               <ul className="mt-4 flex flex-col gap-3">
                 {mine.map((item) => (
@@ -143,16 +145,21 @@ export function Preferences({
         ) : (
           <section className="mt-6 flex flex-col gap-5">
             <Card className="p-[var(--spacing-card)]">
-              <h2 className="label-eyebrow">Must work around</h2>
+              <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                <Lock strokeWidth={2} className="size-3.5" />
+                Must work around
+              </h2>
               {hard.length === 0 ? (
                 <p className="mt-3 text-body text-muted-strong">Nothing fixed so far.</p>
               ) : (
                 <ul className="mt-3 flex flex-col gap-2">
                   {hard.map((i) => (
-                    <li key={itemKey(i.participant, i)} className="flex items-start gap-3">
+                    <li
+                      key={itemKey(i.participant, i)}
+                      className="flex items-center gap-3 border-l-2 border-warn/60 pl-3"
+                    >
                       <Avatar name={i.participant} size="sm" />
                       <span className="flex-1 text-body text-ink">{i.value}</span>
-                      <Pill tone="warn">Can&rsquo;t move</Pill>
                     </li>
                   ))}
                 </ul>
@@ -161,13 +168,21 @@ export function Preferences({
 
             {shared.length > 0 && (
               <Card className="p-[var(--spacing-card)]">
-                <h2 className="label-eyebrow">Everyone&rsquo;s keen on</h2>
-                <ul className="mt-3 flex flex-col gap-2">
+                <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                  <Users strokeWidth={2} className="size-3.5" />
+                  Everyone&rsquo;s keen on
+                </h2>
+                <ul className="mt-3 flex flex-wrap gap-2">
                   {shared.map((s) => (
-                    <li key={s.value} className="flex items-center justify-between gap-3">
-                      <span className="text-body text-ink">{s.value}</span>
-                      <span className="text-small text-muted-strong">
-                        {s.participants.join(", ")}
+                    <li
+                      key={s.value}
+                      className="inline-flex items-center gap-2 rounded-full border border-line bg-ivory py-1.5 pl-3 pr-2"
+                    >
+                      <span className="text-small text-ink">{s.value}</span>
+                      <span className="flex -space-x-1.5">
+                        {s.participants.map((n) => (
+                          <Avatar key={n} name={n} size="sm" ringed />
+                        ))}
                       </span>
                     </li>
                   ))}
@@ -177,7 +192,10 @@ export function Preferences({
 
             {musts.length > 0 && (
               <Card className="p-[var(--spacing-card)]">
-                <h2 className="label-eyebrow">Personal must-dos</h2>
+                <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                  <Star strokeWidth={2} className="size-3.5" />
+                  Personal must-dos
+                </h2>
                 <ul className="mt-3 flex flex-col gap-2">
                   {musts.map((i) => (
                     <li key={itemKey(i.participant, i)} className="flex items-center gap-3">
@@ -191,7 +209,10 @@ export function Preferences({
 
             {diffs.length > 0 && (
               <Card className="p-[var(--spacing-card)]">
-                <h2 className="label-eyebrow">Worth planning around</h2>
+                <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                  <Split strokeWidth={2} className="size-3.5" />
+                  Worth planning around
+                </h2>
                 <ul className="mt-3 flex flex-col gap-3">
                   {diffs.map((d) => (
                     <li key={d.topic}>
@@ -209,13 +230,19 @@ export function Preferences({
             <Card className="p-[var(--spacing-card)]">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="label-eyebrow">Budget</h2>
+                  <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                    <Wallet strokeWidth={2} className="size-3.5" />
+                    Budget
+                  </h2>
                   <p className="mt-1 text-h3 font-semibold">
                     {budget === null ? "Not agreed yet" : `₹${budget.toLocaleString("en-IN")} each`}
                   </p>
                 </div>
                 <div className="text-right">
-                  <h2 className="label-eyebrow">Locked in</h2>
+                  <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                    <CheckCircle2 strokeWidth={2} className="size-3.5" />
+                    Locked in
+                  </h2>
                   <p className="mt-1 text-h3 font-semibold">
                     {confirmed} of {trip.participants.length}
                   </p>

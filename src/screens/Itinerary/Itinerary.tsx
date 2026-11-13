@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Pill, Avatar, Tabs } from "../../components/primitives";
+import { Button, Card, Avatar, Tabs, PlaceImage } from "../../components/primitives";
+import { Car, Lock, Pin, PinOff, Wallet, Clock, Sparkles, MapPin } from "lucide-react";
 import { JourneyProgress, ScreenShell, StickyActionBar } from "../../components/layout";
 import { RouteMap } from "../../components/domain/RouteMap";
 import { EveryoneView } from "./EveryoneView";
@@ -26,6 +27,8 @@ interface ItineraryProps {
   currentUser: string;
   budgetPerPersonInr: number | null;
   home: { lat: number; lon: number } | null;
+  isHost: boolean;
+  hostName: string;
   reoptimising: boolean;
   diff: PlanDiff | null;
   onReoptimise: () => void;
@@ -41,6 +44,8 @@ export function Itinerary({
   currentUser,
   budgetPerPersonInr,
   home,
+  isHost,
+  hostName,
   reoptimising,
   diff,
   onReoptimise,
@@ -82,9 +87,11 @@ export function Itinerary({
             <Button variant="secondary" onClick={() => setShowCosts((v) => !v)}>
               {showCosts ? "Hide the costs" : "What it costs"}
             </Button>
-            <Button variant="secondary" onClick={onReoptimise} disabled={reoptimising}>
-              {reoptimising ? "Working…" : "Try another way"}
-            </Button>
+            {isHost && (
+              <Button variant="secondary" onClick={onReoptimise} disabled={reoptimising}>
+                {reoptimising ? "Working…" : "Try another way"}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -127,11 +134,18 @@ export function Itinerary({
         ) : (
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <ol className="flex flex-col gap-3">
-              {items.map((item) => (
-                <li key={item.id}>
+              {items.map((item, i) => (
+                <li
+                  key={item.id}
+                  className="enter-rise"
+                  style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
+                >
                   {item.kind === "travel" ? (
-                    <div className="flex items-center gap-3 px-2 py-1 text-small text-muted-strong">
-                      <span className="h-px w-6 bg-line" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 py-1 pl-4 text-small text-muted-strong">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-sage/60">
+                        <Car strokeWidth={1.75} className="size-3.5 text-forest" />
+                      </span>
+                      <span className="h-px w-5 bg-line" aria-hidden="true" />
                       <span>
                         {item.start}–{item.end} · {item.title}
                         {item.distanceKm !== undefined ? ` · ${item.distanceKm} km` : ""}
@@ -140,19 +154,35 @@ export function Itinerary({
                   ) : (
                     <Card className={`p-[var(--spacing-card-tight)] ${KIND_TONE[item.kind]}`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
+                        {item.place && (
+                          <PlaceImage
+                            src={item.place.photoUrl}
+                            alt={item.title}
+                            category={item.place.category}
+                            seed={item.place.id}
+                            className="size-16 shrink-0 overflow-hidden rounded-[12px]"
+                          />
+                        )}
                         <div className="min-w-0 flex-1">
-                          <p className="text-small text-muted-strong">
+                          <p className="inline-flex items-center gap-1.5 text-small text-muted-strong">
+                            <Clock strokeWidth={1.75} className="size-3.5" />
                             {item.start}–{item.end}
                           </p>
                           <h3 className="mt-0.5 text-h3 font-semibold text-ink">{item.title}</h3>
                           {item.place?.address && (
-                            <p className="mt-0.5 truncate text-small text-muted-strong">
+                            <p className="mt-0.5 inline-flex items-start gap-1 truncate text-small text-muted-strong">
+                              <MapPin strokeWidth={1.75} className="mt-0.5 size-3 shrink-0" />
                               {item.place.address}
                             </p>
                           )}
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                          {item.locked && <Pill tone="warn">Pinned</Pill>}
+                          {item.locked && (
+                            <span className="inline-flex items-center gap-1 text-micro font-semibold text-warn">
+                              <Lock strokeWidth={2} className="size-3" />
+                              Pinned
+                            </span>
+                          )}
                           <span className="flex -space-x-2">
                             {item.participants.map((n) => (
                               <Avatar key={n} name={n} size="sm" ringed />
@@ -173,18 +203,24 @@ export function Itinerary({
 
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                         {item.estCostInr !== undefined && item.estCostInr > 0 ? (
-                          <span className="text-small text-muted-strong">
+                          <span className="inline-flex items-center gap-1.5 text-small text-muted-strong">
+                            <Wallet strokeWidth={1.75} className="size-3.5" />
                             About ₹{item.estCostInr.toLocaleString("en-IN")} each — an estimate
                           </span>
                         ) : (
                           <span />
                         )}
-                        {item.place && item.kind === "activity" && (
+                        {isHost && item.place && item.kind === "activity" && (
                           <button
                             onClick={() => onToggleLock(item.place!.id)}
                             aria-pressed={item.locked ?? false}
-                            className="text-small text-accent"
+                            className="inline-flex items-center gap-1.5 text-small text-accent"
                           >
+                            {item.locked ? (
+                              <PinOff strokeWidth={2} className="size-3.5" />
+                            ) : (
+                              <Pin strokeWidth={2} className="size-3.5" />
+                            )}
                             {item.locked ? "Unpin" : "Pin this"}
                           </button>
                         )}
@@ -201,7 +237,10 @@ export function Itinerary({
               <div className="hidden sm:block">{day && <RouteMap day={day} home={home} />}</div>
 
               <Card className="p-[var(--spacing-card)]">
-                <h2 className="label-eyebrow">How this was put together</h2>
+                <h2 className="label-eyebrow inline-flex items-center gap-1.5">
+                  <Sparkles strokeWidth={2} className="size-3.5" />
+                  How this was put together
+                </h2>
                 <ul className="mt-3 flex flex-col gap-2 text-small text-muted-strong">
                   <li>
                     {formatMin(s.travelSavedMin)} saved by grouping stops that are near each
@@ -247,8 +286,8 @@ export function Itinerary({
           </div>
         }
       >
-        <Button fullWidth onClick={onApprove}>
-          This looks good
+        <Button fullWidth onClick={onApprove} disabled={!isHost}>
+          {isHost ? "This looks good" : `${hostName} approves the plan`}
         </Button>
       </StickyActionBar>
 

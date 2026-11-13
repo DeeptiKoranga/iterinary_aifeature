@@ -115,6 +115,8 @@ export class JoviDatabase extends Dexie {
 export const db = new JoviDatabase();
 
 export const META_KEYS = {
-  role: "role",
+  /** The name this browser belongs to. Replaces the old host/member switch;
+   *  the "role" key from earlier versions is simply ignored. */
+  identity: "identity",
   tripOrder: "tripOrder",
 } as const;

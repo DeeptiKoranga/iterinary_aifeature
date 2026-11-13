@@ -8,12 +8,14 @@ interface CreateTripProps {
   open: boolean;
   onClose: () => void;
   onCreate: (trip: Trip) => void;
-  hostName: string;
+  /** Prefills the name field when this browser already knows who you are. */
+  hostName?: string | undefined;
 }
 
 const WHATSAPP_PATTERN = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/;
 
 export function CreateTrip({ open, onClose, onCreate, hostName }: CreateTripProps) {
+  const [host, setHost] = useState(hostName && hostName !== "there" ? hostName : "");
   const [name, setName] = useState("");
   const [destination, setDestination] = useState("");
   const [link, setLink] = useState("");
@@ -38,6 +40,10 @@ export function CreateTrip({ open, onClose, onCreate, hostName }: CreateTripProp
   }
 
   async function submit() {
+    if (!host.trim()) {
+      setError("Tell us your name so the group knows who started this.");
+      return;
+    }
     if (!name.trim() || !destination.trim()) {
       setError("Add a trip name and destination to continue.");
       return;
@@ -57,7 +63,7 @@ export function CreateTrip({ open, onClose, onCreate, hostName }: CreateTripProp
       destination: resolved,
       dateLabel: "Dates to be set",
       phase: "invite",
-      participants: [{ id: "p-host", name: hostName, role: "host" }],
+      participants: [{ id: "p-host", name: host.trim(), role: "host" }],
       imageUrl,
       ...(link.trim() ? { whatsappLink: link.trim() } : {}),
       createdAt: now,
@@ -85,6 +91,17 @@ export function CreateTrip({ open, onClose, onCreate, hostName }: CreateTripProp
       }
     >
       <div className="flex flex-col gap-5">
+        <Input
+          label="Your name"
+          value={host}
+          placeholder="The name your group knows you by"
+          hint="There's no login — this is just so everyone knows who's who."
+          onChange={(e) => {
+            setHost(e.target.value);
+            setError(null);
+          }}
+        />
+
         <Input
           label="Trip name"
           value={name}

@@ -7,6 +7,7 @@ import {
 } from "./_shared/geoapify";
 import { json } from "./_shared/secrets";
 import { pickBestMatch } from "./_shared/nameMatch";
+import { isSamePlace, limitChains } from "./_shared/placeName";
 
 /**
  * Place discovery proxy.
@@ -112,20 +113,21 @@ export async function handlePlaces(
     placesUrl(categories, { lat, lon }, radiusM, limit, key()),
   );
 
-  const seen = new Set<string>();
   const places: ResolvedPlace[] = [];
 
   for (const feature of res.features ?? []) {
     const place = featureToPlace(feature);
     if (!place) continue;
-    // Geoapify returns duplicates for multi-tagged POIs; collapse by name.
-    const dedupeKey = place.name.toLowerCase();
-    if (seen.has(dedupeKey)) continue;
-    seen.add(dedupeKey);
+    /** Geoapify returns the same venue more than once for multi-tagged POIs,
+     *  and sometimes spelled differently ("Cafe" / "Café"). Collapse by name
+     *  and proximity, so a chain's separate branches still both show. */
+    if (places.some((kept) => isSamePlace(kept, place))) continue;
     places.push(place);
   }
 
-  return json({ ok: true, places });
+  /** Geoapify orders by proximity, so the first outlet of a chain is the
+   *  nearest one — which is the one worth keeping. */
+  return json({ ok: true, places: limitChains(places) });
 }
 
 /**

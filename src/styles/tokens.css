@@ -66,5 +66,16 @@
   --shadow-lift: 0 2px 6px rgba(24, 48, 39, 0.07), 0 18px 40px rgba(24, 48, 39, 0.1);
 
   /* ---- Motion ------------------------------------------------------ */
+  /* One easing curve and a small set of durations, so everything moves as
+     though it belongs to the same product. Longer than ~400ms starts to feel
+     like waiting rather than responding. */
   --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --motion-press: 140ms;   /* button feedback */
+  --motion-hover: 200ms;   /* hover and focus */
+  --motion-enter: 300ms;   /* cards arriving */
+  --motion-page: 320ms;    /* moving between screens */
+  --motion-modal: 260ms;   /* dialogs */
+  --motion-drift: 14s;     /* the slow, continuous brainstorm movement */
 }

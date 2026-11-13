@@ -36,6 +36,51 @@
 }
 
 @layer utilities {
+  /* A card arriving. Staggered by the caller with an inline animation-delay,
+     so a grid settles rather than appearing all at once. */
+  .enter-rise {
+    animation: jovi-rise-in var(--motion-enter) var(--ease-out) both;
+  }
+
+  @keyframes jovi-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Loading that shows the shape of what is coming, rather than a spinner
+     that shows nothing. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--color-line) 45%, transparent);
+  }
+
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--color-paper) 70%, transparent),
+      transparent
+    );
+    animation: jovi-shimmer 1.6s var(--ease-calm) infinite;
+  }
+
+  @keyframes jovi-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
   /* context.md §10: uppercase labels with increased tracking. Used only for
      section labels, never stacked above every heading. */
   .label-eyebrow {
@@ -44,6 +89,80 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-muted-strong);
+  }
+
+  /* ---- Brainstorming ------------------------------------------------
+     One slow, continuous drift rather than several competing effects. The
+     point is to show a group thinking together, not that something is
+     loading — so nothing here resolves or completes. */
+
+  .drift {
+    animation: jovi-drift var(--motion-drift) ease-in-out infinite;
+  }
+
+  @keyframes jovi-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    25% {
+      transform: translate3d(3px, -7px, 0);
+    }
+    50% {
+      transform: translate3d(-2px, -3px, 0);
+    }
+    75% {
+      transform: translate3d(-4px, -8px, 0);
+    }
+  }
+
+  /* Bubbles rise and fade, so ideas feel like they are surfacing. */
+  .bubble-rise {
+    animation: jovi-bubble 11s var(--ease-calm) infinite;
+  }
+
+  @keyframes jovi-bubble {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+    }
+    12%,
+    72% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-18px) scale(0.97);
+    }
+  }
+
+  /* The thread between a person and the middle, drawn as if being traced. */
+  .thread {
+    stroke-dasharray: 3 7;
+    animation: jovi-thread 5.5s linear infinite;
+  }
+
+  @keyframes jovi-thread {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+
+  .breathe {
+    animation: jovi-breathe 6s var(--ease-calm) infinite;
+  }
+
+  @keyframes jovi-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(1.12);
+      opacity: 0.22;
+    }
   }
 
   .pulse-live::before {

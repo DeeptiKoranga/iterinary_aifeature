@@ -57,8 +57,11 @@ describe("verifyRecommendations — ranked entries", () => {
       noResolve(),
     );
 
-    expect(r.recommendations).toHaveLength(0);
+    // The invented id is dropped and reported. The real candidate still
+    // appears — unranked, but it exists and the group can vote for it.
     expect(r.unknownIds).toEqual(["invented@0,0"]);
+    expect(r.recommendations.map((x) => x.place.id)).toEqual([cafe.id]);
+    expect(r.recommendations.map((x) => x.place.id)).not.toContain("invented@0,0");
   });
 
   it("restores real names in bestFor, reasons and flags", async () => {
@@ -120,7 +123,7 @@ describe("verifyRecommendations — suggested names", () => {
     });
 
     const r = await verifyRecommendations(
-      { ranked: [], suggested: [{ name: "Kempty Falls", why: "P3 wanted a waterfall" }] },
+      { ranked: [], suggested: [{ name: "Kempty Falls", why: "P3 wanted a waterfall", kind: "place" as const }] },
       { candidates: [], centre: CENTRE },
       pseudo(),
       resolve,
@@ -140,7 +143,7 @@ describe("verifyRecommendations — suggested names", () => {
     });
 
     const r = await verifyRecommendations(
-      { ranked: [], suggested: [{ name: "Invented Falls", why: "Sounds lovely" }] },
+      { ranked: [], suggested: [{ name: "Invented Falls", why: "Sounds lovely", kind: "place" as const }] },
       { candidates: [], centre: CENTRE },
       pseudo(),
       resolve,
@@ -156,7 +159,7 @@ describe("verifyRecommendations — suggested names", () => {
     };
 
     const r = await verifyRecommendations(
-      { ranked: [], suggested: [{ name: "Gun Hill", why: "Viewpoint" }] },
+      { ranked: [], suggested: [{ name: "Gun Hill", why: "Viewpoint", kind: "place" as const }] },
       { candidates: [], centre: CENTRE },
       pseudo(),
       resolve,
@@ -173,7 +176,7 @@ describe("verifyRecommendations — suggested names", () => {
     });
 
     const r = await verifyRecommendations(
-      { ranked: [], suggested: [{ name: "Zila karagar", why: "Historic" }] },
+      { ranked: [], suggested: [{ name: "Zila karagar", why: "Historic", kind: "place" as const }] },
       { candidates: [], centre: CENTRE },
       pseudo(),
       resolve,
@@ -190,7 +193,7 @@ describe("verifyRecommendations — suggested names", () => {
     };
 
     await verifyRecommendations(
-      { ranked: [], suggested: [{ name: "Landour Bakehouse", why: "Nice" }] },
+      { ranked: [], suggested: [{ name: "Landour Bakehouse", why: "Nice", kind: "place" as const }] },
       { candidates: [cafe], centre: CENTRE },
       pseudo(),
       resolve,
@@ -257,5 +260,140 @@ describe("recommendPlaces request", () => {
     vi.unstubAllGlobals();
     expect(sent).not.toContain("Kiran");
     expect(sent).toContain("P2 works Friday");
+  });
+});
+
+describe("suggestions keep their kind", () => {
+  /** Everything suggested used to be filed as a "place", so the Things to do
+   *  tab was always empty — a geocoded name rarely carries category tags of
+   *  its own, so the model has to say. */
+  it("files an activity under activities, not places", async () => {
+    const resolve = async () => ({
+      places: [{ query: "Zipline Mussoorie", name: "Zipline Mussoorie", lat: 30.45, lon: 78.06 }] as RawPlace[],
+      rejected: [],
+    });
+
+    const r = await verifyRecommendations(
+      { ranked: [], suggested: [{ name: "Zipline Mussoorie", why: "P3 wants adventure", kind: "activity" }] },
+      { candidates: [], centre: CENTRE },
+      pseudo(),
+      resolve,
+    );
+
+    expect(r.recommendations[0]?.place.category).toBe("activity");
+  });
+
+  it("files a café under cafés", async () => {
+    const resolve = async () => ({
+      places: [{ query: "Landour Bakehouse", name: "Landour Bakehouse", lat: 30.459, lon: 78.095 }] as RawPlace[],
+      rejected: [],
+    });
+
+    const r = await verifyRecommendations(
+      { ranked: [], suggested: [{ name: "Landour Bakehouse", why: "Quiet", kind: "cafe" }] },
+      { candidates: [], centre: CENTRE },
+      pseudo(),
+      resolve,
+    );
+
+    expect(r.recommendations[0]?.place.category).toBe("cafe");
+  });
+
+  it("defaults to place when the model omits the kind", () => {
+    const parsed = RecommendationResult.safeParse({
+      ranked: [],
+      suggested: [{ name: "Somewhere", why: "Nice" }],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.suggested[0]?.kind).toBe("place");
+  });
+
+  it("rejects a kind that is not one of the three", () => {
+    const parsed = RecommendationResult.safeParse({
+      ranked: [],
+      suggested: [{ name: "Somewhere", why: "Nice", kind: "restaurant" }],
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("candidates never silently disappear", () => {
+  const second: Place = { ...cafe, id: "midway@30.4580,78.0700", name: "Midway Cafe" };
+  const third: Place = { ...cafe, id: "snow-view@30.4571,78.0718", name: "Snow View" };
+
+  /** A live run returned 9 ranked entries for 20 candidates and the other 11
+   *  vanished from the screen. They are verified places; the model simply
+   *  did not get to them. */
+  it("keeps a verified candidate the model did not rank", async () => {
+    const r = await verifyRecommendations(
+      {
+        ranked: [{ placeId: cafe.id, matchPercent: 80, reason: "Quiet", bestFor: [], flags: [] }],
+        suggested: [],
+      },
+      { candidates: [cafe, second, third], centre: CENTRE },
+      pseudo(),
+      noResolve(),
+    );
+
+    expect(r.recommendations).toHaveLength(3);
+    expect(r.recommendations.map((x) => x.place.name).sort()).toEqual([
+      "Landour Bakehouse",
+      "Midway Cafe",
+      "Snow View",
+    ]);
+  });
+
+  it("reports which ones went unranked, so it is visible not silent", async () => {
+    const r = await verifyRecommendations(
+      {
+        ranked: [{ placeId: cafe.id, matchPercent: 80, reason: "Quiet", bestFor: [], flags: [] }],
+        suggested: [],
+      },
+      { candidates: [cafe, second], centre: CENTRE },
+      pseudo(),
+      noResolve(),
+    );
+
+    expect(r.unranked).toEqual(["Midway Cafe"]);
+  });
+
+  it("gives an unranked place no score, so it sorts below the ranked ones", async () => {
+    const r = await verifyRecommendations(
+      { ranked: [], suggested: [] },
+      { candidates: [cafe], centre: CENTRE },
+      pseudo(),
+      noResolve(),
+    );
+
+    expect(r.recommendations[0]?.matchPercent).toBe(0);
+    expect(r.recommendations[0]?.reason).toBe("");
+  });
+
+  it("reports nothing unranked when the model covered everything", async () => {
+    const r = await verifyRecommendations(
+      {
+        ranked: [{ placeId: cafe.id, matchPercent: 80, reason: "Quiet", bestFor: [], flags: [] }],
+        suggested: [],
+      },
+      { candidates: [cafe], centre: CENTRE },
+      pseudo(),
+      noResolve(),
+    );
+
+    expect(r.unranked).toEqual([]);
+  });
+
+  it("does not duplicate a place that was ranked", async () => {
+    const r = await verifyRecommendations(
+      {
+        ranked: [{ placeId: cafe.id, matchPercent: 80, reason: "Quiet", bestFor: [], flags: [] }],
+        suggested: [],
+      },
+      { candidates: [cafe], centre: CENTRE },
+      pseudo(),
+      noResolve(),
+    );
+
+    expect(r.recommendations).toHaveLength(1);
   });
 });

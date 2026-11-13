@@ -1,17 +1,17 @@
 import { db, META_KEYS, type ChatRow, type ExtractionRow, type PlanRow, type JoviDatabase } from "../db";
-import type { Role, Trip } from "../../types/domain";
+import type { Trip } from "../../types/domain";
 
 export interface PersistedState {
   trips: Record<string, Trip>;
   tripOrder: string[];
-  role: Role;
+  identity: string | null;
   chats: Record<string, ChatRow>;
   extractions: Record<string, ExtractionRow>;
   plans: Record<string, PlanRow>;
 }
 
-function isRole(value: unknown): value is Role {
-  return value === "host" || value === "member";
+function isIdentity(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -21,9 +21,9 @@ function isStringArray(value: unknown): value is string[] {
 export function makeTripRepo(database: JoviDatabase = db) {
   return {
     async load(): Promise<PersistedState> {
-      const [rows, roleRow, orderRow, chatRows] = await Promise.all([
+      const [rows, identityRow, orderRow, chatRows] = await Promise.all([
         database.trips.toArray(),
-        database.meta.get(META_KEYS.role),
+        database.meta.get(META_KEYS.identity),
         database.meta.get(META_KEYS.tripOrder),
         database.chats.toArray(),
       ]);
@@ -54,7 +54,7 @@ export function makeTripRepo(database: JoviDatabase = db) {
       return {
         trips,
         tripOrder: [...known, ...missing],
-        role: isRole(roleRow?.value) ? roleRow.value : "host",
+        identity: isIdentity(identityRow?.value) ? identityRow.value : null,
         chats,
         extractions,
         plans,
@@ -85,7 +85,7 @@ export function makeTripRepo(database: JoviDatabase = db) {
         if (removedChats.length > 0) await database.chats.bulkDelete(removedChats);
 
         await database.meta.bulkPut([
-          { key: META_KEYS.role, value: state.role },
+          { key: META_KEYS.identity, value: state.identity },
           { key: META_KEYS.tripOrder, value: state.tripOrder },
         ]);
       });

@@ -61,10 +61,14 @@ describe("reducer", () => {
     expect(names).toEqual(["Aman", "Kiran"]);
   });
 
-  it("toggles role both ways", () => {
-    const toMember = reducer(hydrated, { type: "role/toggled" });
-    expect(toMember.role).toBe("member");
-    expect(reducer(toMember, { type: "role/toggled" }).role).toBe("host");
+  it("remembers who you say you are", () => {
+    const asVijay = reducer(hydrated, { type: "identity/set", name: "Vijay" });
+    expect(asVijay.identity).toBe("Vijay");
+    expect(reducer(asVijay, { type: "identity/set", name: "Diksha" }).identity).toBe("Diksha");
+  });
+
+  it("treats a blank name as nobody, rather than an empty person", () => {
+    expect(reducer(hydrated, { type: "identity/set", name: "   " }).identity).toBeNull();
   });
 
   it("replaces state on hydrate and marks itself hydrated", () => {
@@ -73,14 +77,14 @@ describe("reducer", () => {
       type: "hydrated",
       trips: { t9: trip },
       tripOrder: ["t9"],
-      role: "member",
+      identity: "Kiran",
       chats: {},
       extractions: {},
       plans: {},
     });
 
     expect(next.hydrated).toBe(true);
-    expect(next.role).toBe("member");
+    expect(next.identity).toBe("Kiran");
     expect(next.tripOrder).toEqual(["t9"]);
   });
 

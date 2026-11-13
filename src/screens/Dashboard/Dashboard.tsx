@@ -1,6 +1,7 @@
 import { TripCard, PastTripCard } from "../../components/domain";
 import { ScreenShell } from "../../components/layout";
-import { Card } from "../../components/primitives";
+import { EmptyState } from "../../components/primitives";
+import { Plus, Map as MapIcon } from "lucide-react";
 import type { PastTrip, Trip } from "../../types/domain";
 
 interface DashboardProps {
@@ -21,7 +22,9 @@ export function Dashboard({
   return (
     <>
       <ScreenShell>
-        <h1 className="text-display font-bold tracking-[-0.03em]">Hello, {greetingName}</h1>
+        <h1 className="text-display font-bold tracking-[-0.03em]">
+          {greetingName === "there" ? "Hello there" : `Hello, ${greetingName}`}
+        </h1>
         <p className="mt-2 max-w-[42ch] text-body text-muted-strong">
           {trips.length > 0
             ? "Pick up where your group left off."
@@ -32,14 +35,21 @@ export function Dashboard({
           <h2 className="label-eyebrow">Current trips</h2>
           <div className="mt-4 flex flex-col gap-5">
             {trips.length > 0 ? (
-              trips.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)
+              trips.map((trip, i) => (
+                <div
+                  key={trip.id}
+                  className="enter-rise"
+                  style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
+                >
+                  <TripCard trip={trip} onOpen={onOpenTrip} />
+                </div>
+              ))
             ) : (
-              <Card className="p-[var(--spacing-card)]">
-                <p className="text-body text-ink">No trips yet.</p>
-                <p className="mt-1 text-small text-muted-strong">
-                  Use the button below to plan one.
-                </p>
-              </Card>
+              <EmptyState
+                icon={MapIcon}
+                title="No trips yet"
+                detail="Start one, invite the group, and let the chat do the rest."
+              />
             )}
           </div>
         </section>
@@ -59,9 +69,9 @@ export function Dashboard({
       <button
         onClick={onCreateTrip}
         aria-label="Plan a new trip"
-        className="fixed bottom-7 right-6 z-30 inline-flex size-14 items-center justify-center rounded-full bg-forest text-[26px] leading-none text-paper shadow-[var(--shadow-lift)] transition-[background-color,transform] duration-200 ease-[var(--ease-calm)] hover:-translate-y-0.5 hover:bg-accent"
+        className="fixed bottom-7 right-6 z-30 inline-flex size-14 items-center justify-center rounded-full bg-forest text-paper shadow-[var(--shadow-lift)] transition-[background-color,transform] duration-[var(--motion-hover)] ease-[var(--ease-calm)] hover:-translate-y-0.5 hover:bg-accent active:scale-95"
       >
-        +
+        <Plus strokeWidth={2.25} className="size-6" />
       </button>
     </>
   );

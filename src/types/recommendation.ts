@@ -32,6 +32,10 @@ export const RankedPlace = z.object({
 export const SuggestedPlace = z.object({
   name: z.string().min(2).max(80),
   why: z.string().min(1).max(120),
+  /** What kind of place this is. Without it everything suggested lands under
+   *  "Places" and the "Things to do" tab stays empty, because a geocoded name
+   *  usually carries no category tags of its own. */
+  kind: z.enum(["place", "activity", "cafe"]).default("place"),
 });
 
 export const RecommendationResult = z.object({
@@ -59,6 +63,9 @@ export interface VerifiedRecommendations {
   unknownIds: string[];
   /** Suggested names that failed geocoding or the name-match guard. */
   rejectedSuggestions: RejectedName[];
+  /** Candidates the model did not rank. They are still shown, unscored —
+   *  a non-empty list means the prompt is not getting full coverage. */
+  unranked?: string[];
 }
 
 export const RECOMMENDATION_JSON_SCHEMA = {
@@ -95,8 +102,13 @@ export const RECOMMENDATION_JSON_SCHEMA = {
         properties: {
           name: { type: "string" },
           why: { type: "string" },
+          kind: {
+            type: "string",
+            enum: ["place", "activity", "cafe"],
+            description: "activity = something you do; cafe = somewhere to eat or drink; place = somewhere you go and look",
+          },
         },
-        required: ["name", "why"],
+        required: ["name", "why", "kind"],
       },
     },
   },

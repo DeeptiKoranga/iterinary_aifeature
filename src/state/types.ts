@@ -1,4 +1,4 @@
-import type { PastTrip, Role, Trip, TripPhase, Destination } from "../types/domain";
+import type { PastTrip, Trip, TripPhase, Destination } from "../types/domain";
 import type { ChatRow, ExtractionRow, PlanRow } from "../data/db";
 import type { ExtractionResult } from "../types/extraction";
 import type { VerifiedRecommendations } from "../types/recommendation";
@@ -13,7 +13,9 @@ export interface AppState {
   /** False until IndexedDB has been read. Nothing persists before then, so a
    *  slow first paint cannot overwrite stored trips with an empty state. */
   hydrated: boolean;
-  role: Role;
+  /** Who you are acting as, by name. There is no login: this is a statement
+   *  of identity, not an authenticated one. Null until you say who you are. */
+  identity: string | null;
   view: View;
   trips: Record<string, Trip>;
   /** Most recently updated first. */
@@ -26,9 +28,9 @@ export interface AppState {
   /** Verified recommendations, keyed by trip id. Not persisted — they are
    *  rebuilt from the place cache and the AI cache. */
   recommendations: Record<string, VerifiedRecommendations>;
-  /** `tripId|placeId` → vote. */
+  /** `tripId|placeId|person` → vote. */
   votes: Record<string, Vote>;
-  /** `tripId|placeId` keys the current user marked must-do. */
+  /** `tripId|placeId|person` keys marked must-do. */
   mustDos: string[];
   logistics: Record<string, Logistics>;
   bookings: Record<string, FixedBooking[]>;
@@ -42,12 +44,14 @@ export type Action =
       type: "hydrated";
       trips: Record<string, Trip>;
       tripOrder: string[];
-      role: Role;
+      /** Who you are acting as, by name. There is no login: this is a statement
+   *  of identity, not an authenticated one. Null until you say who you are. */
+  identity: string | null;
       chats: Record<string, ChatRow>;
       extractions: Record<string, ExtractionRow>;
       plans: Record<string, PlanRow>;
     }
-  | { type: "role/toggled" }
+  | { type: "identity/set"; name: string }
   | { type: "view/dashboard" }
   | { type: "view/trip"; tripId: string }
   | {
@@ -71,7 +75,7 @@ export type Action =
   | { type: "extraction/itemAdded"; tripId: string; participant: string; item: ExtractionResult["profiles"][number]["items"][number] }
   | { type: "extraction/lockToggled"; tripId: string; participant: string }
   | { type: "recommendations/stored"; tripId: string; result: VerifiedRecommendations }
-  | { type: "vote/cast"; tripId: string; placeId: string; vote: Vote }
-  | { type: "mustDo/toggled"; tripId: string; placeId: string }
+  | { type: "vote/cast"; tripId: string; placeId: string; person: string; vote: Vote }
+  | { type: "mustDo/toggled"; tripId: string; placeId: string; person: string }
   | { type: "logistics/set"; tripId: string; logistics: Logistics; bookings: FixedBooking[] }
   | { type: "itinerary/built"; tripId: string; itinerary: Itinerary };

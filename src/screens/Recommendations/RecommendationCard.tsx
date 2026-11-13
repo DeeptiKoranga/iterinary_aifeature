@@ -1,11 +1,25 @@
-import { Card, Pill, Avatar } from "../../components/primitives";
+import { useState } from "react";
+import {
+  Check,
+  CircleDashed,
+  X,
+  Star,
+  Clock,
+  Wallet,
+  MapPin,
+  ChevronDown,
+  AlertTriangle,
+} from "lucide-react";
+import { Card, Avatar, PlaceImage } from "../../components/primitives";
+import { CATEGORY_DEFAULTS } from "../../types/logistics";
 import type { VerifiedRecommendation } from "../../types/recommendation";
 import type { Vote } from "../../state/types";
+import type { VoteTally } from "../../state/votes";
 
-const VOTES: { id: Vote; label: string }[] = [
-  { id: "in", label: "I'm in" },
-  { id: "maybe", label: "Maybe" },
-  { id: "skip", label: "Skip" },
+const VOTES: { id: Vote; label: string; Icon: typeof Check }[] = [
+  { id: "in", label: "I'm in", Icon: Check },
+  { id: "maybe", label: "Maybe", Icon: CircleDashed },
+  { id: "skip", label: "Skip", Icon: X },
 ];
 
 const SOURCE_NOTE: Record<string, string> = {
@@ -14,10 +28,20 @@ const SOURCE_NOTE: Record<string, string> = {
   proposed: "Suggested for you",
 };
 
+const CATEGORY_NOTE: Record<string, string> = {
+  place: "Place",
+  activity: "Thing to do",
+  cafe: "Café",
+};
+
 interface RecommendationCardProps {
   rec: VerifiedRecommendation;
   vote: Vote | undefined;
+  tally: VoteTally;
+  groupSize: number;
   mustDo: boolean;
+  /** Staggers arrival so a grid settles rather than appearing at once. */
+  index?: number;
   onVote: (vote: Vote) => void;
   onToggleMustDo: () => void;
 }
@@ -25,87 +49,147 @@ interface RecommendationCardProps {
 export function RecommendationCard({
   rec,
   vote,
+  tally,
+  groupSize,
   mustDo,
+  index = 0,
   onVote,
   onToggleMustDo,
 }: RecommendationCardProps) {
+  const [showDetail, setShowDetail] = useState(false);
   const { place } = rec;
+  const typical = CATEGORY_DEFAULTS[place.category] ?? CATEGORY_DEFAULTS["place"]!;
 
   return (
-    <Card className="flex flex-col p-[var(--spacing-card-tight)]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-h3 font-semibold text-ink">{place.name}</h3>
-          {place.address && (
-            /* The resolved address is shown deliberately: a name can resolve
-               to a real but wrong place, and this is what makes that visible. */
-            <p className="mt-0.5 truncate text-small text-muted-strong">{place.address}</p>
-          )}
-        </div>
+    <Card
+      className="enter-rise group flex flex-col p-0"
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+    >
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <PlaceImage
+          src={place.photoUrl}
+          alt={place.name}
+          category={place.category}
+          seed={place.id}
+          attribution={place.photoAttribution}
+          eager={index < 4}
+          className="size-full transition-transform duration-[900ms] ease-[var(--ease-calm)] group-hover:scale-[1.04]"
+        />
+
+        <span className="absolute left-3 top-3 rounded-full bg-[rgba(255,253,250,0.92)] px-2.5 py-1 text-micro font-semibold text-forest backdrop-blur-sm">
+          {CATEGORY_NOTE[place.category] ?? "Place"}
+        </span>
+
         {rec.matchPercent > 0 && (
-          <span className="shrink-0 text-h3 font-bold tabular-nums text-accent">
-            {Math.round(rec.matchPercent)}%
+          <span className="absolute right-3 top-3 rounded-full bg-forest px-2.5 py-1 text-micro font-bold tabular-nums text-paper">
+            {Math.round(rec.matchPercent)}% match
           </span>
         )}
-      </div>
-
-      {rec.reason && <p className="mt-3 text-body text-ink">{rec.reason}</p>}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Pill tone="neutral">{SOURCE_NOTE[place.source] ?? "Found"}</Pill>
-        {place.openingHours ? (
-          <span className="text-small text-muted-strong">{place.openingHours}</span>
-        ) : (
-          <span className="text-small text-muted-strong">Opening times unknown</span>
-        )}
-      </div>
-
-      {rec.flags.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1">
-          {rec.flags.map((f) => (
-            <li key={`${f.participant}-${f.constraint}`} className="text-small text-warn">
-              Doesn&rsquo;t suit {f.participant}: {f.constraint}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {rec.bestFor.length > 0 && (
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-small text-muted-strong">Good for</span>
-          <span className="flex -space-x-2">
-            {rec.bestFor.map((n) => (
-              <Avatar key={n} name={n} size="sm" ringed />
-            ))}
-          </span>
-        </div>
-      )}
-
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        {VOTES.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => onVote(v.id)}
-            aria-pressed={vote === v.id}
-            className={`rounded-full px-4 py-1.5 text-small font-medium transition-colors duration-150 ${
-              vote === v.id
-                ? "bg-forest text-paper"
-                : "border border-line text-muted-strong hover:border-accent hover:text-ink"
-            }`}
-          >
-            {v.label}
-          </button>
-        ))}
 
         <button
           onClick={onToggleMustDo}
           aria-pressed={mustDo}
-          className={`ml-auto rounded-full px-3 py-1.5 text-small transition-colors duration-150 ${
-            mustDo ? "bg-sage text-forest" : "text-muted-strong hover:text-ink"
+          aria-label={mustDo ? `Remove ${place.name} from your must-dos` : `Mark ${place.name} a must-do`}
+          className={`absolute bottom-3 right-3 flex size-9 items-center justify-center rounded-full backdrop-blur-sm transition-colors duration-[var(--motion-hover)] ${
+            mustDo
+              ? "bg-forest text-paper"
+              : "bg-[rgba(255,253,250,0.9)] text-muted-strong hover:text-forest"
           }`}
         >
-          {mustDo ? "★ Must do" : "☆ Must do"}
+          <Star strokeWidth={2} className="size-4" fill={mustDo ? "currentColor" : "none"} />
         </button>
+      </div>
+
+      <div className="flex flex-1 flex-col p-[var(--spacing-card-tight)]">
+        <h3 className="text-h3 font-semibold leading-tight text-ink">{place.name}</h3>
+        {rec.reason && <p className="mt-1.5 text-small text-muted-strong">{rec.reason}</p>}
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-micro text-muted-strong">
+          <span className="inline-flex items-center gap-1">
+            <Clock strokeWidth={1.75} className="size-3.5" />~{Math.round(typical.durationMin / 60 * 10) / 10} hr
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Wallet strokeWidth={1.75} className="size-3.5" />~₹{typical.estCostInr} typical
+          </span>
+          <span className="truncate">{SOURCE_NOTE[place.source] ?? "Found"}</span>
+        </div>
+
+        {rec.flags.length > 0 && (
+          <p className="mt-2.5 inline-flex items-start gap-1.5 text-small text-warn">
+            <AlertTriangle strokeWidth={1.75} className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              Doesn&rsquo;t suit {rec.flags.map((f) => f.participant).join(" or ")}
+            </span>
+          </p>
+        )}
+
+        {(place.address || place.openingHours) && (
+          <>
+            <button
+              onClick={() => setShowDetail((v) => !v)}
+              aria-expanded={showDetail}
+              className="mt-2.5 inline-flex items-center gap-1 self-start text-small text-accent"
+            >
+              {showDetail ? "Less" : "More"}
+              <ChevronDown
+                strokeWidth={2}
+                className={`size-3.5 transition-transform duration-[var(--motion-hover)] ${showDetail ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {showDetail && (
+              <div className="mt-2 flex flex-col gap-1.5 text-small text-muted-strong">
+                {place.address && (
+                  <span className="inline-flex items-start gap-1.5">
+                    <MapPin strokeWidth={1.75} className="mt-0.5 size-3.5 shrink-0" />
+                    {place.address}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock strokeWidth={1.75} className="size-3.5 shrink-0" />
+                  {place.openingHours ?? "Opening times unknown"}
+                </span>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="mt-auto pt-4">
+          {tally.in.length > 0 && (
+            <div className="mb-3 flex items-center gap-2">
+              <span className="flex -space-x-2">
+                {tally.in.map((n) => (
+                  <Avatar key={n} name={n} size="sm" ringed />
+                ))}
+              </span>
+              <span className="text-micro tabular-nums text-muted-strong">
+                {tally.in.length} of {groupSize} in
+                {tally.maybe.length > 0 ? ` · ${tally.maybe.length} maybe` : ""}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 border-t border-line pt-3">
+            {VOTES.map((v) => {
+              const chosen = vote === v.id;
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => onVote(v.id)}
+                  aria-pressed={chosen}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-small font-medium transition-[background-color,color,transform] duration-[var(--motion-press)] active:scale-[0.97] ${
+                    chosen
+                      ? "bg-forest text-paper"
+                      : "border border-line text-muted-strong hover:border-accent hover:text-ink"
+                  }`}
+                >
+                  <v.Icon strokeWidth={2.25} className="size-3.5 shrink-0" />
+                  <span className="truncate">{v.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </Card>
   );

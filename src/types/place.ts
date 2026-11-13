@@ -13,6 +13,11 @@ export interface Place {
   source: PlaceSource;
   /** Raw Geoapify categories, kept for later filtering. */
   rawCategories?: string[];
+  /** A photograph of this place, when one exists. Most places have none —
+   *  Geoapify supplies no imagery and Wikimedia covers landmarks only. */
+  photoUrl?: string;
+  /** Credit required by the photo's licence. */
+  photoAttribution?: string;
 }
 
 export type PlaceCategory = "place" | "activity" | "cafe";
