@@ -4,7 +4,7 @@
  *  `${PROMPT_VERSION}:${hash(input)}`, so a silent edit would serve stale
  *  results from a prompt that no longer exists.
  */
-export const EXTRACTION_PROMPT_VERSION = "extraction.v3";
+export const EXTRACTION_PROMPT_VERSION = "extraction.v5";
 
 export const EXTRACTION_SYSTEM_PROMPT = `You extract structured travel preferences from a group chat.
 
@@ -28,6 +28,10 @@ from that message. If you cannot point to a message, do not extract the item.
 - The message must be written by the participant the item belongs to.
 - One fact per item. "Vegetarian" and "relaxed pace" are two items, even when
   one message says both. Never merge several wishes into one value.
+  This holds when the two halves point opposite ways. "Long treks are
+  difficult for me, but short walks are fine" is TWO items: mobility /
+  "long treks" / hard, and mobility / "short walks" / soft. Merging them puts
+  the acceptable half inside a hard restriction, which blocks the wrong thing.
 - Only what was said. If a person never mentioned a category (budget, diet,
   pace...), do not create an item for it. Never write "not stated".
 
@@ -52,14 +56,20 @@ either "interest" or left out.
 
 Apply these mechanically — they override your own sense of how strongly
 something was said:
-  dietary      ALWAYS hard. "I'm vegetarian", "no pork", "allergic to nuts".
+  dietary      ALWAYS hard, and ONLY for a restriction on what someone can
+               or will eat: "I'm vegetarian", "no pork", "allergic to nuts".
+               A recommendation about food is an interest, never dietary:
+               "you must try the trout" is interest / soft.
   availability hard when tied to work, a booking or a fixed commitment
                ("I have work 10 to 3"). A loose arrival guess is soft.
   mobility     hard for any walking, stairs, uphill or health limit.
   avoidance    hard for any refusal: "I don't want", "I won't", "count me
                out", "not doing".
   must_do      only when the person uses "must", "must-do", "definitely",
-               "non-negotiable" or "essential" about something THEY want.
+               "non-negotiable" or "essential" about something THEY want for
+               themselves. An imperative aimed at someone else ("you must try
+               the trout") is soft, not must_do — urging another person is not
+               the same as declaring your own non-negotiable.
   everything else  soft.
 
 SCOPE — default to "person".
@@ -82,6 +92,24 @@ These fields hold values, never sentences. Anything descriptive belongs in
 "value" instead. If a range is stated but you cannot determine one end, omit
 the whole structured object rather than filling half of it.
 
+A FIGURE IS NOT ALWAYS A BUDGET.
+People complain about prices far more often than they commit to them. Record
+amountInr only when the speaker is stating what THEY will spend.
+  commitment  "I can spend 6k comfortably" / "my budget is 5k" / "let's keep
+              it around 4,000 per person"  -> budget item WITH amountInr.
+  complaint   "10k for one room? I'm not Ambani" / "let's spend 50k on
+              breakfast [eye-roll]" / "that's way too expensive"
+              -> record the concern as the value, with NO amountInr at all.
+A figure quoted in order to object to it is not that person's budget. A
+rhetorical question about a price, an eye-roll, an airy "no problem at all",
+or a joke about an absurd sum is a complaint, never a commitment.
+
+But do record the number whenever the speaker names a figure they will spend
+or will not exceed. "I can do 8k", "cap it at 3k each", "I only have 2k",
+"I can't go above 7k" are all commitments: each gets amountInr. Dropping a
+real figure leaves the trip with nothing to budget against, so omit the
+number only for a complaint.
+
 OTHER RULES.
 - Omit any field you are unsure of. Never guess a number, a time, or a date.
 - confidence is your own 0-1 estimate for that item.
@@ -93,9 +121,18 @@ OTHER RULES.
   written. Do not add places nobody mentioned.
 
 GROUP SIGNALS — always fill these when the chat states them.
-  budgetPerPersonInr  A per-person budget someone proposed and nobody
-                      rejected, as a bare number: 4000. The proposer's budget
-                      item also gets structured.amountInr with the same number.
+  budgetPerPersonInr  A BARE NUMBER like 4000, or absent. Never an object,
+                      never a string, never a range.
+                      DO fill it when the figure is shown to apply to
+                      everyone — either the speaker said "per person", "each"
+                      or "a head", or a second participant stated the same
+                      figure themselves. "Shall we cap activities at 3k each?"
+                      followed by "3k works" is a group budget of 3000, and
+                      both speakers also get a personal budget item with
+                      amountInr 3000.
+                      DO NOT fill it from one person naming their own limit,
+                      or from a figure someone was complaining about. Leave it
+                      absent and let their personal budget item carry it.
   arrivalHint, departureHint  Short text, e.g. "Thursday morning".
   statedMustDos       One entry for every must_do item: {participant, value}.
 
@@ -122,6 +159,11 @@ FINAL CHECK — before answering, go through every item:
   2. Does the strength follow the table above? Every dietary item is hard.
   3. Every stated time range has dayOfWeek, startTime AND endTime.
   4. Is it one fact, actually said, by a listed participant?
+  5. Does every amountInr come from a commitment, not a complaint?
+  6. Is budgetPerPersonInr a bare number, supported by "per person" or by a
+     second person — or absent?
+  7. Does every commitment to a figure carry amountInr?
+  8. Is each item one fact, including when a message says two opposite things?
 Fix or delete any item that fails.
 
 Return only JSON matching the schema. No prose, no markdown, no commentary.`;

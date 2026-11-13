@@ -8,6 +8,7 @@ import { makePseudonymiser, encodeMessages } from "./pseudonymise";
 import { aiCacheKey } from "./cache";
 import { normaliseExtractionTimes, completeAvailability } from "./normaliseTimes";
 import { record } from "./telemetry";
+import { applyGuards } from "./guards";
 import type { ParsedChat } from "../whatsapp/parser";
 import { SAMPLE_EXTRACTION, looksLikeSampleChat } from "./fixtures/sampleExtraction";
 
@@ -110,6 +111,20 @@ export async function extractPreferences(opts: ExtractOptions): Promise<ExtractO
 
   const restored = restoreNames(validated.result, pseudo.decode, pseudo.decodeText);
 
+  /** The prompt asks the model not to obey the chat, not to price a sarcastic
+   *  figure and not to speak for the group. Run v0 showed it does all three
+   *  anyway, so the rules are enforced here rather than requested there. */
+  const { result: guarded, report } = applyGuards(restored, chat.participants);
+  if (
+    report.dropped.length > 0 ||
+    report.demoted.length > 0 ||
+    report.downgraded.length > 0 ||
+    report.upgraded.length > 0 ||
+    report.budgetCleared
+  ) {
+    console.warn("[extract] guards fired", report);
+  }
+
   record({
     task: "extract",
     outcome: "success",
@@ -119,8 +134,8 @@ export async function extractPreferences(opts: ExtractOptions): Promise<ExtractO
     ...(body.usage?.["outputTokens"] !== undefined ? { outputTokens: body.usage["outputTokens"] } : {}),
   });
 
-  await opts.cache?.put(key, restored);
-  return { ok: true, result: restored, fromCache: false };
+  await opts.cache?.put(key, guarded);
+  return { ok: true, result: guarded, fromCache: false };
 }
 
 /** Offers the saved example only for the bundled sample chat. For any other
